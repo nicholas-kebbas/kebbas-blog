@@ -12,7 +12,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
     <div class="atlas-grid" aria-hidden="true"></div>
     <header class="atlas-masthead">
       <a class="atlas-brand" href="/atlas/" aria-label="Lost Atlas home"><span class="atlas-mark" aria-hidden="true">✧</span> LOST ATLAS</a>
-      <a class="atlas-home" href="/">A side quest by Nick Kebbas</a>
+      <nav class="atlas-nav" aria-label="Atlas navigation"><a class="atlas-home" href="/atlas/progress/">My Atlas <span aria-hidden="true">↗</span></a><a class="atlas-home atlas-author" href="/">By Nick Kebbas</a></nav>
     </header>
     <main class="atlas-lobby" id="main">
       <div class="atlas-intro">
@@ -24,6 +24,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
           <button class="atlas-primary" type="submit" data-atlas-start disabled>Start exploring <span aria-hidden="true">✧</span></button>
         </form>
         <p class="atlas-launch-note" data-atlas-rounds>5 locations · one guess each · take your time</p>
+        <p class="atlas-save-note" data-journal-save-status role="status">Opening your journal…</p>
         <noscript><p class="atlas-noscript">Enable JavaScript to explore the 3D worlds and play.</p></noscript>
       </div>
       <aside class="atlas-world-count" aria-label={`${playable.length} explorable locations, ${GAMES.length} games, ${DESTINATIONS.length} possible answers`}>
@@ -77,7 +78,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
       </section>
       <section class="atlas-results" data-atlas-results aria-labelledby="atlas-results-title" hidden>
         <p class="atlas-eyebrow">Expedition complete</p><h2 id="atlas-results-title">A few places.<br />A thousand memories.</h2><p class="atlas-final-score" data-atlas-final-score></p><p class="atlas-results-note" data-atlas-results-note></p>
-        <ol class="atlas-results-list" data-atlas-results-list></ol><div class="atlas-results-actions"><button class="atlas-primary" data-atlas-replay type="button">Explore again</button><button class="atlas-quiet" data-atlas-home type="button">Choose different worlds</button></div>
+        <ol class="atlas-results-list" data-atlas-results-list></ol><p class="atlas-save-note" data-journal-save-status role="status"></p><div class="atlas-results-actions"><button class="atlas-primary" data-atlas-replay type="button">Explore again</button><button class="atlas-quiet" data-atlas-home type="button">Choose different worlds</button><a class="atlas-quiet" href="/atlas/progress/">View My Atlas ↗</a></div>
       </section>
     </dialog>
     <script>import '../scripts/jrpg-atlas';</script>

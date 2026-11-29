@@ -1,0 +1,55 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import { GAMES } from '../../lib/jrpg-atlas';
+import '../../styles/jrpg-atlas.css';
+import '../../styles/atlas-progress.css';
+---
+<!doctype html>
+<html lang="en">
+  <head><BaseHead title="My Atlas — Lost Atlas" description="Your travel journal. Revisit the worlds you explored and the places you remembered." noindex /></head>
+  <body class="atlas-page journal-page">
+    <div class="atlas-art" aria-hidden="true"></div><div class="atlas-grid" aria-hidden="true"></div>
+    <header class="atlas-masthead">
+      <a class="atlas-brand" href="/atlas/"><span class="atlas-mark" aria-hidden="true">✧</span> LOST ATLAS</a>
+      <a class="atlas-home" href="/atlas/">Back to exploring <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="journal-main">
+      <section class="journal-heading">
+        <div><p class="atlas-eyebrow">A record of your wanderings</p><h1>My <em>Atlas.</em></h1><p class="journal-lede">The places you’ve found.<br />The worlds you’ve remembered.</p></div>
+        <div class="journal-seal"><span data-journal-matched>0</span><span>places remembered</span><small data-journal-completion>of 18 playable places</small></div>
+      </section>
+      <section class="journal-account" aria-labelledby="journal-account-heading">
+        <div><h2 id="journal-account-heading" data-journal-account-name>Guest journal</h2><p data-journal-storage-note>Your progress is saved in this browser. Clearing browser data clears your guest journal.</p><p class="journal-status" data-journal-status role="status" aria-live="polite">Opening your journal…</p></div>
+        <div class="journal-account-actions"><button type="button" class="atlas-quiet" data-journal-auth-open hidden>Sign in / create account</button><button type="button" class="atlas-quiet" data-journal-sync hidden>Retry sync</button><button type="button" class="atlas-quiet" data-journal-change-password hidden>Change password</button><button type="button" class="atlas-quiet" data-journal-signout hidden>Sign out</button></div>
+      </section>
+      <section class="journal-import" data-journal-import hidden>
+        <div><h2>Bring your guest journal?</h2><p data-journal-import-note>Progress from this browser can be added to your account. Only import it if it’s yours.</p></div><button class="atlas-primary" data-journal-import-button type="button">Add guest progress</button>
+      </section>
+      <div class="journal-stats" aria-label="Your progress">
+        <div><strong data-journal-seen>0</strong><span>Places explored</span></div><div><strong data-journal-correct>0</strong><span>Correct guesses</span></div><div><strong data-journal-score>0</strong><span>Total points</span></div><div><strong data-journal-journeys>0</strong><span>Expeditions started</span></div>
+      </div>
+      <section class="journal-collection" aria-labelledby="collection-title">
+        <header class="journal-section-heading"><div><p class="atlas-eyebrow">Your collection</p><h2 id="collection-title">A world at a time.</h2></div><p class="journal-legend">○ Unexplored <span>◐ Explored</span><span>✧ Matched correctly</span></p></header>
+        <div class="journal-filters"><div><label for="journal-game">World</label><select id="journal-game"><option value="all">All games</option>{GAMES.map(game => <option value={game.id}>{game.name}</option>)}</select></div><div><label for="journal-state">Progress</label><select id="journal-state"><option value="all">All places</option><option value="unseen">Unexplored</option><option value="seen">Explored · not matched</option><option value="matched">Matched correctly</option></select></div><p data-journal-count role="status"></p></div>
+        <div class="journal-cities" data-journal-cities></div><p class="journal-empty" data-journal-empty hidden>No places in this view yet. Your next expedition could change that.</p>
+        <p class="journal-footnote">Only playable places count toward your collection. A place is explored after its world opens, and matched after a correct guess. Repeat visits don’t add a new place.</p>
+      </section>
+      <section class="journal-history" aria-labelledby="history-title"><header class="journal-section-heading"><div><p class="atlas-eyebrow">The road so far</p><h2 id="history-title">Recent expeditions.</h2></div><a class="atlas-quiet" href="/atlas/">Take another journey ↗</a></header><div data-journal-history></div></section>
+      <noscript><p class="atlas-noscript">Enable JavaScript to open your journal. Your progress is private to your browser or signed-in account.</p></noscript>
+    </main>
+    <footer class="atlas-colophon"><p>Every familiar place starts as a mystery.</p><p>A side quest by <a href="/">Nick Kebbas</a></p></footer>
+    <dialog class="journal-auth" data-journal-auth aria-labelledby="auth-title">
+      <header><span class="atlas-mark" aria-hidden="true">✧</span><button class="atlas-quiet" data-journal-auth-close type="button" aria-label="Close sign in">Close</button></header>
+      <p class="atlas-eyebrow">Keep your place in the world</p><h2 id="auth-title">Welcome back.</h2><p data-journal-auth-note>Sign in to keep your journal across devices.</p>
+      <form data-journal-auth-form>
+        <div data-journal-email-field><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required /></div>
+        <div data-journal-password-field><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required /><small data-journal-password-help hidden>Use at least 12 characters.</small></div>
+        <p class="journal-status" data-journal-auth-status role="status" aria-live="polite"></p>
+        <button type="submit" class="atlas-primary" data-journal-auth-submit>Sign in</button>
+      </form>
+      <div class="journal-auth-links"><button type="button" data-journal-auth-switch>Create an account</button><button type="button" data-journal-auth-reset>Forgot password?</button></div>
+      <p class="journal-privacy">Your email is used for your account and recovery. Your journal is private. Guest progress is added only when you choose to import it.</p>
+    </dialog>
+    <script>import '../../scripts/atlas-journal';</script>
+  </body>
+</html>

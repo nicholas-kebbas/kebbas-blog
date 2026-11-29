@@ -1,6 +1,6 @@
 # Nick Kebbas — kebbas.com
 
-An experimental personal site built with static Astro. Native scrolling moves through 26 visual zones: a chrome sculpture, thirteen procedural light scenes, and twelve original FFIX-inspired city and settlement illustrations. Nick’s name, contact link, and projects remain visible. No account, analytics, database, paid API, or runtime server is required.
+An experimental personal site built with static Astro. Native scrolling moves through 26 visual zones: a chrome sculpture, thirteen procedural light scenes, and twelve original FFIX-inspired city and settlement illustrations. Nick’s name, contact link, and projects remain visible. The galleries and guest game work without an account or runtime server. Lost Atlas also has an optional Supabase account integration; it stays unavailable until the database and account email delivery are configured.
 
 ## Develop
 
@@ -19,6 +19,10 @@ See [design notes](docs/observatory-design.md) for the interaction map and inspi
 ## Lost Atlas
 
 [Play Lost Atlas](https://kebbas.com/atlas/) is a standalone JRPG location-guessing game: explore an anonymous first-person world, search 73 places, then lock in your guess. The first release has 18 playable scenes across Final Fantasy VI–X, The Legend of Dragoon and Chrono Trigger. See [game rules, scope and sources](docs/jrpg-atlas/README.md).
+
+### My Atlas
+
+[My Atlas](https://kebbas.com/atlas/progress/) keeps a guest journal of places explored, correct matches, points, and recent expeditions. Progress is saved in this browser; clearing browser data clears the guest journal. Account sign-in and cross-device sync are implemented but configuration-gated. See [account setup and verification](docs/atlas-accounts.md) before enabling public sign-ups. No hosted auth service has been provisioned for this release.
 
 ## Playable scenes
 

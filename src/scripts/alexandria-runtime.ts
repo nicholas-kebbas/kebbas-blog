@@ -9,6 +9,8 @@ export interface ExplorationOptions {
   anonymous?: boolean;
   canNavigate?: () => boolean;
   onError?: () => void;
+  /** Fires once, only after the world has rendered successfully. */
+  onFirstFrame?: () => void;
 }
 
 export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal, cityId = 'alexandria', settings: ExplorationOptions = {}) {
@@ -98,6 +100,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     dialog.querySelectorAll('[data-held]').forEach(el => el.removeAttribute('data-held'));
     last = 0;
   }
+  let firstFrameDrawn = false;
   function requestFrame() {
     if (!frame && !disposed && !failed && !document.hidden && dialog.open) frame = requestAnimationFrame(tick);
   }
@@ -151,7 +154,13 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     world.update(reduced.matches ? 0 : elapsed, camera);
     renderer.info.reset();
-    rendering.render(dt);
+    try { rendering.render(dt); }
+    catch {
+      failed = true;
+      settings.onError?.();
+      return;
+    }
+    if (!firstFrameDrawn) { firstFrameDrawn = true; settings.onFirstFrame?.(); }
     updateLocation();
     // A compact, inspectable pose is useful for keyboard location feedback and QA.
     if (time - lastPublished > 200) {

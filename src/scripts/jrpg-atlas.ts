@@ -1,5 +1,6 @@
 import { createExpedition, DESTINATIONS, GAMES, getDestination, scoreGuess, searchDestinations, type Destination, type GameId } from '../lib/jrpg-atlas';
 import type { createAlexandriaExperience } from './alexandria-runtime';
+import { initializeJournal, subscribeJournal, getJournalState, journalOwner, recordJournalEvent } from './atlas-progress-session';
 
 type Phase = 'loading' | 'explore' | 'choose' | 'reveal' | 'results' | 'error';
 type Answer = { destination: Destination; guess: Destination; points: number };
@@ -23,6 +24,8 @@ let experience: Awaited<ReturnType<typeof createAlexandriaExperience>> | undefin
 let session = 0;
 let activeFilter: GameId | 'all' = 'all';
 let savedScroll = 0;
+let expeditionId = '';
+let progressOwner = 'guest';
 
 function setPhase(next: Phase) {
   phase = next;
@@ -82,11 +85,15 @@ async function loadRound() {
       anonymous: true,
       canNavigate: () => phase === 'explore',
       onError: showError,
+      onFirstFrame: () => {
+        if (version !== session || signal.aborted || !dialog.open) return;
+        recordJournalEvent({ id: crypto.randomUUID(), expeditionId, roundIndex: round, destinationId: deck[round].id, kind: 'visit', occurredAt: new Date().toISOString() }, progressOwner);
+        setPhase('explore');
+        view.focus({ preventScroll: true });
+      },
     });
     if (version !== session || signal.aborted || !dialog.open) { runtime.dispose(); return; }
     experience = runtime;
-    setPhase('explore');
-    view.focus({ preventScroll: true });
   } catch (error) {
     if (version !== session || signal.aborted) return;
     console.error('The expedition view could not open.', error);
@@ -94,11 +101,14 @@ async function loadRound() {
   }
 }
 function begin() {
+  if (!getJournalState().ready) return;
   activeFilter = filter.value as GameId | 'all';
   deck = createExpedition({ gameId: activeFilter, rounds: 5 });
   if (!deck.length) return;
   history = [];
   round = 0;
+  expeditionId = crypto.randomUUID();
+  progressOwner = journalOwner();
   if (!dialog.open) {
     savedScroll = window.scrollY;
     document.documentElement.dataset.atlasActive = '';
@@ -141,6 +151,7 @@ function confirmGuess() {
   const destination = deck[round];
   const points = scoreGuess(destination.id, selected.id);
   history.push({ destination, guess: selected, points });
+  recordJournalEvent({ id: crypto.randomUUID(), expeditionId, roundIndex: round, destinationId: destination.id, kind: 'guess', guessId: selected.id, occurredAt: new Date().toISOString() }, progressOwner);
   element('progress').textContent = `Round ${round + 1} of ${deck.length} · ${history.reduce((total, answer) => total + answer.points, 0).toLocaleString()} pts`;
   element('world-warning').hidden = true;
   setPhase('reveal');
@@ -216,4 +227,8 @@ dialog.addEventListener('close', () => {
   start.focus({ preventScroll: true });
 });
 window.addEventListener('pagehide', () => { if (dialog.open) dialog.close(); });
-updateRoundCount();
+subscribeJournal(state => {
+  for (const label of document.querySelectorAll<HTMLElement>('[data-journal-save-status]')) label.textContent = state.status;
+  start.disabled = !state.ready;
+});
+void initializeJournal().then(updateRoundCount);
