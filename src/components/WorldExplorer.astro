@@ -1,0 +1,71 @@
+<button class="world-enter" data-world-enter hidden aria-haspopup="dialog">
+  <span class="world-enter-icon" aria-hidden="true">✧</span>
+  <span>Enter this world</span>
+  <span class="world-enter-detail">A little escape</span>
+</button>
+
+<dialog class="world-explorer" data-world-dialog aria-labelledby="world-title" aria-describedby="world-instructions">
+  <div class="world-viewport" data-world-viewport>
+    <div class="world-space" data-world-space aria-hidden="true">
+      <img class="world-painting" data-world-painting alt="" draggable="false" hidden />
+      <svg class="world-ground" viewBox="0 0 1000 562.5" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="world-ground-shade" x2="0" y2="1"><stop stop-color="#0a102a00"/><stop offset="1" stop-color="#060a24bb"/></linearGradient>
+        </defs>
+        <path class="world-abstract-ground" d="M0 375 Q250 325 500 380 T1000 360 V563 H0Z" fill="url(#world-ground-shade)"/>
+        <path data-world-route class="world-route-glow" />
+        <path data-world-route class="world-route" />
+      </svg>
+      <div class="world-beacons" data-world-beacons></div>
+      <div class="world-destination" data-world-destination hidden></div>
+      <div class="world-traveler" data-world-traveler>
+        <span class="traveler-shadow"></span>
+        <span class="traveler-light"></span>
+        <svg viewBox="0 0 80 112" class="traveler-sprite" fill="none">
+          <defs>
+            <linearGradient id="traveler-cloak" x1="20" y1="35" x2="63" y2="98" gradientUnits="userSpaceOnUse"><stop stop-color="#4b7291"/><stop offset=".5" stop-color="#1c2e50"/><stop offset="1" stop-color="#10172f"/></linearGradient>
+            <linearGradient id="traveler-hood" x1="26" y1="16" x2="55" y2="51" gradientUnits="userSpaceOnUse"><stop stop-color="#9cc7ce"/><stop offset=".4" stop-color="#4b718e"/><stop offset="1" stop-color="#243859"/></linearGradient>
+          </defs>
+          <g class="traveler-leg traveler-leg-left"><path d="M31 86L29 103H23V108H38L40 88" fill="#101627"/><path d="M24 104H36" stroke="#78879e" stroke-width="2"/></g>
+          <g class="traveler-leg traveler-leg-right"><path d="M43 85L45 103H52L55 108H40L37 88" fill="#1b2236"/><path d="M43 104H52" stroke="#78879e" stroke-width="2"/></g>
+          <g class="traveler-body">
+            <path d="M28 48Q18 66 15 91Q38 105 60 91L50 49Z" fill="url(#traveler-cloak)" stroke="#a5c7ce" stroke-opacity=".45"/>
+            <path d="M39 51L34 95M45 53L50 94M27 62L23 89" stroke="#83b2c9" stroke-opacity=".22"/>
+            <path d="M23 38Q20 18 38 9Q59 21 56 43L47 53H30Z" fill="url(#traveler-hood)" stroke="#cbe9e1" stroke-opacity=".6"/>
+            <path d="M28 37Q29 24 39 24Q49 26 51 40Q43 51 32 45Z" fill="#10192a"/>
+            <path d="M31 37H34M43 37H46" stroke="#ffe6af" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M26 47Q38 54 54 45L55 54Q37 61 25 54Z" fill="#80e2d9"/>
+            <path class="traveler-scarf" d="M50 53Q62 57 70 50L67 59Q60 66 49 58Z" fill="#80e2d9"/>
+            <path d="M51 60L60 73" stroke="#455c7a" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="60" cy="74" r="4" fill="#e5c1a1"/>
+            <path d="M61 74V80M57 83Q60 76 65 83" stroke="#f3c982" stroke-width="1.5"/>
+            <path d="M55 83H67L65 96H57Z" fill="#ffcd7b" stroke="#c88b4e" stroke-width="2"/>
+            <path d="M60 85V94" stroke="#fff4ce" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="world-vignette" aria-hidden="true"></div>
+  <header class="world-header">
+    <a class="world-signature" href="mailto:nickkebbas@gmail.com" aria-label="Email Nick Kebbas">Nick <span>Kebbas</span></a>
+    <div class="world-heading"><p class="world-eyebrow">A little escape</p><h2 id="world-title" data-world-title>Explore</h2></div>
+    <button type="button" class="world-exit" data-world-exit autofocus>Back to site <span aria-hidden="true">×</span></button>
+  </header>
+  <div class="world-story" aria-live="polite" aria-atomic="true">
+    <p data-world-note></p>
+    <span data-world-found>Find the three lights along the path.</span>
+  </div>
+  <footer class="world-footer">
+    <div class="world-help" id="world-instructions"><span>Click or tap the path to walk.</span><span><kbd>WASD</kbd> / <kbd>← →</kbd> to wander · <kbd>Esc</kbd> to return</span></div>
+    <div class="world-walk-controls" aria-label="Walking controls">
+      <button type="button" data-world-step="-1" aria-label="Walk back along the path">Walk back</button>
+      <button type="button" data-world-step="1" aria-label="Walk forward along the path">Walk on</button>
+    </div>
+    <button type="button" class="world-next" data-world-next>Another world</button>
+  </footer>
+</dialog>
+
+<script>
+  import "../scripts/world-explorer";
+</script>

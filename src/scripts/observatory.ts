@@ -19,6 +19,7 @@ const readyImages = new Set<number>();
 let lastVisibleImage: number | null = null;
 let frame = 0;
 let currentScene = -1;
+let explorationScene: number | null = null;
 let active = true;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -31,7 +32,7 @@ function updateScroll() {
   frame = 0;
   if (!active || document.hidden) return;
   const range = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const progress = clamp(window.scrollY / range);
+  const progress = explorationScene === null ? clamp(window.scrollY / range) : explorationScene / LAST_SCENE_INDEX;
   const scenePosition = progress * LAST_SCENE_INDEX;
   // Reduced motion uses distinct still scenes, with no shrinking or morphing.
   const visualProgress = reduced.matches ? Math.round(scenePosition) / LAST_SCENE_INDEX : progress;
@@ -181,5 +182,9 @@ document.addEventListener("astro:before-swap", () => {
   cancelAnimationFrame(frame);
   listeners.abort();
 }, { once: true, signal: listeners.signal });
+window.addEventListener("observatory:explore", ((event: CustomEvent<{ sceneIndex: number | null }>) => {
+  explorationScene = event.detail.sceneIndex;
+  requestUpdate();
+}) as EventListener, { signal: listeners.signal });
 root.dataset.scrollReady = "";
 syncMotion();

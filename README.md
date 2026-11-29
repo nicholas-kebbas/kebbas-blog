@@ -1,6 +1,6 @@
 # Nick Kebbas — kebbas.com
 
-An experimental personal site built with static Astro. Native scrolling moves through fifteen visual zones: a chrome sculpture, thirteen procedural light scenes, and an original FFIX-inspired Alexandria illustration. Nick’s name, contact link, and projects remain visible. No account, analytics, database, paid API, or runtime server is required.
+An experimental personal site built with static Astro. Native scrolling moves through 26 visual zones: a chrome sculpture, thirteen procedural light scenes, and twelve original FFIX-inspired city and settlement illustrations. Nick’s name, contact link, and projects remain visible. No account, analytics, database, paid API, or runtime server is required.
 
 ## Develop
 
@@ -16,13 +16,17 @@ Use Node 24 (matching the existing Vercel project). Site content lives in `src/p
 
 See [design notes](docs/observatory-design.md) for the interaction map and inspiration, [artwork provenance](docs/art-direction-v2-assets.md) for original image prompts, and [Alexandria artwork](docs/alexandria-artwork.md) for the FFIX-inspired backdrop and its generation prompt.
 
+## Playable scenes
+
+Click **Enter this world** to take a short walk through any scene with a lantern-carrying traveler. Click/tap to walk, use WASD or arrow keys, or use the touch buttons. Find three lights, try another world, or press Escape to return. See [world exploration](docs/world-exploration.md) for controls and implementation.
+
 ## Accessibility and performance
 
 - Static HTML content works without JavaScript; the artwork has an inline SVG fallback.
 - The opening sculpture stays still until dragged. Arrow keys rotate the focused sculpture; Home resets its pose. On touchscreens, horizontal dragging rotates it and vertical swiping scrolls the page. It stops exactly where released, with no automatic rotation or inertia.
 - Native scrolling reveals Aurora, Tidal, Corona, Afterglow, Prism, Nebula, Eclipse, Flux, Glacial, Alexandria, Orbit, Bloom, Vortex, and Zenith. The scene markers are ordinary links; the narrow-phone layout uses two rows so every marker remains available. There is no wheel interception, scroll snapping, or autonomous background animation; rendering runs only on input, resize, or lifecycle recovery.
 - The name shrinks as scrolling begins; contact and project links stay available. Reduced motion retains full-size typography and switches between still scenes instead of morphing them.
-- Keyboard navigation, visible focus, and a skip link. No visible animation controls or configuration panel.
+- Keyboard navigation, visible focus, and a skip link. Exploration offers explicit enter, walk, change-world, and exit controls.
 - A fixed viewport keeps the composition visible through the scrollable page. Compact layouts retain the project links and the work-together invitation.
 - Native modified clicks and browser history remain intact. Transitions have a bounded recovery and support Escape.
 - “Let’s work together” opens the visitor’s email app addressed to nickkebbas@gmail.com.

@@ -3,6 +3,8 @@ import BaseHead from "../components/BaseHead.astro";
 import ObservatoryCanvas from "../components/ObservatoryCanvas.astro";
 import AuroraBackdrop from "../components/AuroraBackdrop.astro";
 import CityBackdrops from "../components/CityBackdrops.astro";
+import WorldExplorer from "../components/WorldExplorer.astro";
+import "../styles/world-explorer.css";
 import DimensionTransitions from "../components/DimensionTransitions.astro";
 import { SCENES, LAST_SCENE_INDEX } from "../lib/scenes";
 import {
@@ -111,6 +113,7 @@ const profile = {
         </details>
       </div>
     </footer>
+    <WorldExplorer />
     <DimensionTransitions />
     <script>
       import "../scripts/observatory";
