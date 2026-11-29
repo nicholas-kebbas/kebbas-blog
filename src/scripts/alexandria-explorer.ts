@@ -5,6 +5,7 @@ let runtime: { dispose: () => void } | undefined;
 let request = 0;
 let pending: AbortController | undefined;
 let savedScroll = 0;
+let savedScrollRange = 1;
 let previousFocus: HTMLElement | null = null;
 let restoreScroll = true;
 let active = false;
@@ -15,6 +16,7 @@ export async function openAlexandria(trigger: HTMLElement) {
   active = true;
   previousFocus = trigger;
   savedScroll = window.scrollY;
+  savedScrollRange = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   restoreScroll = true;
   const picker = document.querySelector<HTMLDetailsElement>('[data-scene-picker]');
   if (picker) picker.open = false;
@@ -54,7 +56,12 @@ function cleanup() {
   runtime = undefined;
   delete document.documentElement.dataset.worldActive;
   window.dispatchEvent(new CustomEvent('observatory:explore', { detail: { sceneIndex: null } }));
-  if (restoreScroll) window.scrollTo({ top: savedScroll, behavior: 'instant' });
+  if (restoreScroll) {
+    // Phone rotation changes each gallery chapter's height. Restore the same
+    // place in the gallery, rather than an old pixel offset in a different city.
+    const range = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: savedScroll * range / savedScrollRange, behavior: 'instant' });
+  }
   previousFocus?.focus({ preventScroll: true });
 }
 dialog.addEventListener('close', cleanup);

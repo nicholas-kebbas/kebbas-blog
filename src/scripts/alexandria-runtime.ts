@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createAlexandriaScene } from '../lib/alexandria-scene';
 import { createAlexandriaRendering } from '../lib/alexandria-rendering';
 import { movementVector, moveWithinWalkable } from '../lib/first-person-navigation';
+import { joystickInput } from '../lib/touch-joystick';
 
 export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal) {
   // Download and decode before allocating a GPU context. Abort owns all loads.
@@ -36,7 +37,12 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   const options = { signal: listeners.signal };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const keys = new Set<string>();
-  const held = new Map<number, string>();
+  const lookKeys = new Set<string>();
+  const sticks = Array.from(dialog.querySelectorAll<HTMLElement>('[data-fp-stick]'), element => ({
+    element, id: null as number | null, x: 0, y: 0, centerX: 0, centerY: 0, radius: 1,
+  }));
+  const walkStick = sticks.find(stick => stick.element.dataset.fpStick === 'move')!;
+  const lookStick = sticks.find(stick => stick.element.dataset.fpStick === 'look')!;
   const location = dialog.querySelector<HTMLElement>('[data-alexandria-location]')!;
   const note = dialog.querySelector<HTMLElement>('[data-alexandria-note]')!;
   let position = { x: world.spawn.x, z: world.spawn.z };
@@ -61,6 +67,8 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   };
 
   function resize() {
+    // Rotation or a viewport change must not leave a thumb held at an old origin.
+    clearInput();
     const { width, height } = view.getBoundingClientRect();
     const ratio = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5, Math.sqrt(2400000 / Math.max(1, width * height)));
     renderer.setPixelRatio(ratio);
@@ -72,7 +80,16 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   }
   function clearInput() {
     keys.clear();
-    held.clear();
+    lookKeys.clear();
+    for (const stick of sticks) {
+      const pointer = stick.id;
+      stick.id = null;
+      stick.x = stick.y = 0;
+      stick.element.style.removeProperty('--stick-x');
+      stick.element.style.removeProperty('--stick-y');
+      delete stick.element.dataset.held;
+      if (pointer !== null && stick.element.hasPointerCapture(pointer)) stick.element.releasePointerCapture(pointer);
+    }
     if (drag && view.hasPointerCapture(drag.id)) view.releasePointerCapture(drag.id);
     drag = null;
     dialog.querySelectorAll('[data-held]').forEach(el => el.removeAttribute('data-held'));
@@ -82,11 +99,12 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     if (!frame && !disposed && !failed && !document.hidden && dialog.open) frame = requestAnimationFrame(tick);
   }
   function actions() {
-    const active = new Set(held.values());
     return {
-      forward: Number(keys.has('w') || keys.has('arrowup') || active.has('forward')) - Number(keys.has('s') || keys.has('arrowdown') || active.has('backward')),
-      strafe: Number(keys.has('d') || active.has('right')) - Number(keys.has('a') || active.has('left')),
-      turn: Number(keys.has('arrowleft') || active.has('turn-left')) - Number(keys.has('arrowright') || active.has('turn-right')),
+      // Analog walking is a little slower than keyboard movement for phone precision.
+      forward: Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown')) - walkStick.y * .78,
+      strafe: Number(keys.has('d')) - Number(keys.has('a')) + walkStick.x * .78,
+      turn: Number(keys.has('arrowleft') || lookKeys.has('arrowleft')) - Number(keys.has('arrowright') || lookKeys.has('arrowright')) - lookStick.x,
+      tilt: Number(lookKeys.has('arrowup')) - Number(lookKeys.has('arrowdown')) - lookStick.y,
     };
   }
   function step(forward: number, strafe: number, dt: number) {
@@ -108,9 +126,10 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     last = time;
     elapsed += dt;
     intro = reduced.matches ? 1 : Math.min(1, intro + dt / 1.65);
-    const { forward, strafe, turn } = actions();
+    const { forward, strafe, turn, tilt } = actions();
     if (intro === 1) {
       yaw += turn * dt * 1.35;
+      pitch = clamp(pitch + tilt * dt * .75, -.8, .95);
       step(forward, strafe, dt);
       dialog.dataset.state = 'ready';
     }
@@ -133,7 +152,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
       view.dataset.frameMs = frameMs.toFixed(1);
       lastPublished = time;
     }
-    if (!reduced.matches || forward || strafe || turn || intro < 1) requestFrame();
+    if (!reduced.matches || forward || strafe || turn || tilt || intro < 1) requestFrame();
     else last = 0;
   }
   function reset() {
@@ -166,39 +185,59 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   dialog.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || !inputKeys.has(event.key.toLowerCase()) || intro < 1) return;
     event.preventDefault();
-    const fresh = !keys.has(event.key.toLowerCase());
-    keys.add(event.key.toLowerCase());
+    const key = event.key.toLowerCase();
+    const targetKeys = event.target === lookStick.element && key.startsWith('arrow') ? lookKeys : keys;
+    const fresh = !targetKeys.has(key);
+    targetKeys.add(key);
     if (fresh) {
       const input = actions();
       yaw += input.turn * 1.35 / 60;
+      pitch = clamp(pitch + input.tilt * .75 / 60, -.8, .95);
       step(input.forward, input.strafe, 1 / 60);
     }
     requestFrame();
   }, options);
-  window.addEventListener('keyup', (event) => { keys.delete(event.key.toLowerCase()); }, options);
-  dialog.querySelectorAll<HTMLButtonElement>('[data-fp-action]').forEach(button => {
-    const action = button.dataset.fpAction!;
-    let pressedAt = 0;
-    button.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || intro < 1) return;
-      pressedAt = performance.now();
-      held.set(event.pointerId, action);
-      button.dataset.held = '';
-      button.setPointerCapture(event.pointerId);
+  window.addEventListener('keyup', (event) => { keys.delete(event.key.toLowerCase()); lookKeys.delete(event.key.toLowerCase()); }, options);
+  for (const stick of sticks) {
+    const update = (event: PointerEvent) => {
+      const input = joystickInput(event.clientX - stick.centerX, event.clientY - stick.centerY, stick.radius);
+      stick.x = input.x;
+      stick.y = input.y;
+      stick.element.style.setProperty('--stick-x', `${input.knobX}px`);
+      stick.element.style.setProperty('--stick-y', `${input.knobY}px`);
       requestFrame();
+    };
+    stick.element.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || intro < 1 || stick.id !== null) return;
+      event.preventDefault();
+      stick.element.focus({ preventScroll: true });
+      const bounds = stick.element.getBoundingClientRect();
+      stick.centerX = bounds.left + bounds.width / 2;
+      stick.centerY = bounds.top + bounds.height / 2;
+      stick.radius = Math.max(1, bounds.width / 2 - 25);
+      stick.id = event.pointerId;
+      stick.element.dataset.held = '';
+      stick.element.setPointerCapture(event.pointerId);
+      update(event);
     }, options);
-    const release = (event: PointerEvent) => { held.delete(event.pointerId); delete button.dataset.held; };
-    button.addEventListener('pointerup', release, options);
-    button.addEventListener('pointercancel', release, options);
-    button.addEventListener('lostpointercapture', release, options);
-    button.addEventListener('click', (event) => {
-      if (intro < 1 || (event.detail !== 0 && performance.now() - pressedAt > 180)) return;
-      if (action === 'turn-left') yaw += .2;
-      else if (action === 'turn-right') yaw -= .2;
-      else step(action === 'forward' ? 1 : action === 'backward' ? -1 : 0, action === 'right' ? 1 : action === 'left' ? -1 : 0, .23);
+    stick.element.addEventListener('pointermove', event => {
+      if (event.pointerId === stick.id) update(event);
+    }, options);
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== stick.id) return;
+      stick.id = null;
+      stick.x = stick.y = 0;
+      delete stick.element.dataset.held;
+      stick.element.style.removeProperty('--stick-x');
+      stick.element.style.removeProperty('--stick-y');
+      if (stick.element.hasPointerCapture(event.pointerId)) stick.element.releasePointerCapture(event.pointerId);
       requestFrame();
-    }, options);
-  });
+    };
+    stick.element.addEventListener('pointerup', release, options);
+    stick.element.addEventListener('pointercancel', release, options);
+    stick.element.addEventListener('lostpointercapture', release, options);
+    stick.element.addEventListener('contextmenu', event => event.preventDefault(), options);
+  }
   dialog.querySelector('[data-alexandria-reset]')!.addEventListener('click', reset, options);
   window.addEventListener('blur', clearInput, options);
   document.addEventListener('visibilitychange', () => {

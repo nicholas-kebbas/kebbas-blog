@@ -15,19 +15,26 @@
   </aside>
   <footer class="alexandria-footer">
     <div class="alexandria-help" id="alexandria-instructions">
-      <span>Drag to look around.</span>
-      <span><kbd>WASD</kbd> to walk · <kbd>← →</kbd> to turn · <kbd>Esc</kbd> to return</span>
+      <span class="alexandria-desktop-help">Drag to look around.</span>
+      <span class="alexandria-desktop-help"><kbd>WASD</kbd> to walk · <kbd>← →</kbd> to turn · <kbd>Esc</kbd> to return</span>
+      <span class="alexandria-touch-help" id="alexandria-touch-instructions">Left thumb to walk. Right thumb to look.</span>
     </div>
     <div class="alexandria-controls" role="group" aria-label="Explore Alexandria">
-      <button data-fp-action="turn-left" aria-label="Turn left">↶</button>
-      <div class="alexandria-dpad">
-        <button data-fp-action="forward" aria-label="Walk forward">↑</button>
-        <button data-fp-action="left" aria-label="Step left">←</button>
-        <button data-fp-action="backward" aria-label="Walk backward">↓</button>
-        <button data-fp-action="right" aria-label="Step right">→</button>
+      <div class="alexandria-thumb-control">
+        <div class="alexandria-stick" data-fp-stick="move" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Walk. Drag to move, or use WASD or arrow keys." aria-describedby="alexandria-touch-instructions">
+          <span class="alexandria-stick-ring" aria-hidden="true"></span>
+          <span class="alexandria-stick-knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v16M4 12h16m-11-5 3-3 3 3m-8 2-3 3 3 3m2 2 3 3 3-3m2-8 3 3-3 3"/></svg></span>
+        </div>
+        <span class="alexandria-stick-label" aria-hidden="true">Walk</span>
       </div>
-      <button data-fp-action="turn-right" aria-label="Turn right">↷</button>
+      <div class="alexandria-thumb-control">
+        <div class="alexandria-stick" data-fp-stick="look" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Look. Drag to turn, or use arrow keys." aria-describedby="alexandria-touch-instructions">
+          <span class="alexandria-stick-ring" aria-hidden="true"></span>
+          <span class="alexandria-stick-knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+        </div>
+        <span class="alexandria-stick-label" aria-hidden="true">Look</span>
+      </div>
     </div>
-    <button class="alexandria-reset" data-alexandria-reset>Back to the courtyard <span aria-hidden="true">↗</span></button>
+    <button class="alexandria-reset" data-alexandria-reset><span class="alexandria-reset-full">Back to the courtyard</span><span class="alexandria-reset-short" aria-hidden="true">Reset view</span></button>
   </footer>
 </dialog>
