@@ -14,6 +14,34 @@ function makeKit() {
   return { kit: new CityKit(base), dispose: () => Object.values(base).forEach(m => m.dispose()) };
 }
 
+test('Alexandria castle and crystal are visible from entry at desktop and phone aspect ratios', () => {
+  const { kit, dispose } = makeKit();
+  try {
+    const layout = buildUrbanCity('alexandria', kit)!;
+    const group = kit.finish(); group.updateMatrixWorld(true);
+    for (const aspect of [1280 / 720, 390 / 844]) {
+      const camera = new THREE.PerspectiveCamera(64, aspect, .1, 600);
+      camera.position.set(layout.spawn.x, 1.7, layout.spawn.z);
+      camera.rotation.set(layout.spawn.pitch ?? 0, layout.spawn.yaw, 0, 'YXZ');
+      camera.updateMatrixWorld(true);
+      const visible = new Set<string>(), ray = new THREE.Raycaster();
+      // Test the actual first visible surface, so rooftops cannot silently hide
+      // the landmark again. Screen samples cover the upper central view.
+      for (let x = -.6; x <= .6; x += .1) for (let y = 0; y <= .7; y += .07) {
+        ray.setFromCamera(new THREE.Vector2(x, y), camera);
+        const hit = ray.intersectObject(group, true)[0];
+        if (hit?.object instanceof THREE.Mesh) {
+          const material = hit.object.material as THREE.Material;
+          if (material.name.startsWith('alex-crystal')) visible.add('crystal');
+          if (material.name.startsWith('alex-castle')) visible.add('castle');
+        }
+      }
+      assert.ok(visible.has('castle'), `castle architecture visible at aspect ${aspect}`);
+      assert.ok(visible.has('crystal'), `crystal visible at aspect ${aspect}`);
+    }
+  } finally { kit.dispose(); dispose(); }
+});
+
 for (const id of ids) test(`${id} builds a finite, grounded scene with a usable spawn`, () => {
   const { kit, dispose } = makeKit();
   try {

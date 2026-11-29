@@ -14,7 +14,7 @@ The [art-direction reference](art-direction.md) defines the evidence hierarchy a
 
 | City | Implemented short scene | Research |
 | --- | --- | --- |
-| Alexandria | Intact daylight street and ticket square; bowed red roofs, projecting bays, patterned cobbles, a walk-around ticket kiosk and an alley endpoint. | [Urban study](cities-urban.md#alexandria--town-before-destruction-daylight) |
+| Alexandria | Intact daylight street and ticket square; bowed red roofs, projecting bays, patterned cobbles, a walk-around ticket kiosk, an alley endpoint and the distant castle with its upright crystal blade. | [Urban study](cities-urban.md#alexandria--town-before-destruction-daylight) |
 | Lindblum | Intact Theater Avenue; shallow steps, the clock-fronted hideout, a high curved parapet and a distant suspended aircab. | [Urban study](cities-urban.md#lindblum--first-visit-intact-theater-district) |
 | Burmecia | Rain-soaked first-visit entry and damaged stair court; blue organic ornament, wreckage and a right-hand stair ending at a closed door. | [Urban study](cities-urban.md#burmecia--the-partys-first-visit-already-damaged) |
 | Treno | Nighttime upper terrace and dock overlook; circular paving, a red-roofed tower, elevated masonry and modest timber stalls below. | [Urban study](cities-urban.md#treno--night-both-public-terrace-and-lower-docks) |

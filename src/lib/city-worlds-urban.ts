@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CityKit, CityLayout } from './city-kit';
+import { buildAlexandriaCastle } from './city-alexandria-castle.ts';
 
 /** Original geometry interpreted from the game's rendered screens. Dimensions
  * and unseen backsides are adaptations; this is not a recovered game map.
@@ -318,11 +319,12 @@ function alexandria(k: CityKit): CityLayout {
       k.sphere(n % 2 ? 'leafLight' : 'foliage', side * 9.55, 1.2, zz, .21, .16, .23);
     }
   }
+  buildAlexandriaCastle(k);
   return {
-    spawn: { x: 0, z: 19, yaw: 0, pitch: .025 }, walkable,
+    spawn: { x: 0, z: 19, yaw: 0, pitch: .27 }, walkable,
     sky: '#7facc2', fog: '#d8d0b5', light: '#fff0cf', ambient: 1.1, weather: 'none',
     landmarks: [
-      { id: 'alexandria-main-street', name: 'Main Street', note: 'Bowed red roofs and projecting plaster bays crowd the patterned cobbles.', x: 0, z: 13 },
+      { id: 'alexandria-main-street', name: 'Main Street', note: 'Above the red roofs, the castle’s paired towers frame Alexandria’s enormous crystal blade.', x: 0, z: 13 },
       { id: 'alexandria-ticket-square', name: 'The ticket square', note: 'Walk around the red-and-gold ticket kiosk, beneath the festival bunting.', x: 3.7, z: -1.5 },
       { id: 'alexandria-alley', name: 'The alley mouth', note: 'Red eaves lean over this narrow passage. A closed door marks the end of the walk.', x: 7.2, z: -13.5 },
     ],

@@ -34,6 +34,17 @@ Direct inspected game images:
 
 The current generated painting and Alexandria scene use a wide cliff bridge, waterfalls, an aurora, many sharp slate spires and a castle/sword skyline. Those are not established by the inspected town-route references. Retain the first-person controls and rendering system, but rework this route around intimate red-roofed streets, the kiosk and genuine alley turns. Remove the universal aurora for a faithful daylight town edition. Do not call the current gorge-bridge route a reconstruction of the game's Main Street. Castle/sword proportions require a separately verified cinematic reference before a silhouette rebuild; the inspected street images do not resolve them.
 
+### November 28 follow-up — castle skyline restored
+
+The street-focused implementation removed the castle altogether. The owner correctly identified that loss of Alexandria's iconic landmark. The earlier silhouette deferral above is now superseded by direct inspection of these original-game cinematic captures:
+
+- [Opening cinematic, frame 003](https://fantasyanime.com/finalfantasy/ff9/screenshots/media/large/01%20-%20Alexandria/ff9shot003.jpg): dense terracotta town, pale castle towers and a separate walled waterfront precinct. This is not Lindblum's mountain citadel.
+- [Castle front, frame 850](https://fantasyanime.com/finalfantasy/ff9/screenshots/media/large/21%20-%20Bahamut%20Attacks/ff9shot850.jpg): paired cylindrical towers, broad projecting circular galleries with corbels, pointed blue-gray caps and smaller side turrets. Alexander's summoned wings behind the castle are excluded from the intact scene.
+- [Tower detail, frame 846](https://fantasyanime.com/finalfantasy/ff9/screenshots/media/large/21%20-%20Bahamut%20Attacks/ff9shot846.jpg): gallery bands and roof profiles. Night illumination is not evidence for exact daylight material colors.
+- [Crystal tip, frame 872](https://fantasyanime.com/finalfantasy/ff9/screenshots/media/large/21%20-%20Bahamut%20Attacks/ff9shot872.jpg): a broad faceted crystal pointing upward, without a golden crossguard or hilt above it. The summoned body behind it is excluded.
+
+The [castle builder](../../src/lib/city-alexandria-castle.ts) restores this distant silhouette above the red roofs, and the entry camera frames the entire blade. It uses original geometry and existing materials. Placement, proportions and unseen surfaces are authored for this short first-person scene; the town-to-castle sightline does not establish a canonical continuous route. Existing walking boundaries remain intact. Castle access, the earlier invented cliff bridge and waterfalls are not restored.
+
 ## Lindblum — first visit, intact Theater District
 
 ### Observed visual identity
