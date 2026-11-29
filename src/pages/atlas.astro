@@ -1,0 +1,85 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import { GAMES, DESTINATIONS } from '../lib/jrpg-atlas';
+import '../styles/jrpg-atlas.css';
+const playable = DESTINATIONS.filter(destination => destination.playable);
+---
+<!doctype html>
+<html lang="en">
+  <head><BaseHead title="Lost Atlas — A JRPG world guessing game" description="Step into a familiar world. Explore in first person, then name the city. A free JRPG location guessing game by Nick Kebbas." /></head>
+  <body class="atlas-page">
+    <div class="atlas-art" aria-hidden="true"></div>
+    <div class="atlas-grid" aria-hidden="true"></div>
+    <header class="atlas-masthead">
+      <a class="atlas-brand" href="/atlas/" aria-label="Lost Atlas home"><span class="atlas-mark" aria-hidden="true">✧</span> LOST ATLAS</a>
+      <a class="atlas-home" href="/">A side quest by Nick Kebbas</a>
+    </header>
+    <main class="atlas-lobby" id="main">
+      <div class="atlas-intro">
+        <p class="atlas-eyebrow"><span></span> For the worlds you never forgot</p>
+        <h1>You’ve been here.<br /><em>Haven’t you?</em></h1>
+        <p class="atlas-lede">A snowbound street. A city above the clouds.<br class="atlas-wide" /> Step inside, look around, and put a name to the place.</p>
+        <form class="atlas-launch" data-atlas-launch>
+          <div class="atlas-world-filter"><label for="atlas-game">Choose your worlds</label><select id="atlas-game" name="game"><option value="all">All worlds · mixed expedition</option>{GAMES.map(game => <option value={game.id}>{game.name}</option>)}</select></div>
+          <button class="atlas-primary" type="submit" data-atlas-start disabled>Start exploring <span aria-hidden="true">✧</span></button>
+        </form>
+        <p class="atlas-launch-note" data-atlas-rounds>5 locations · one guess each · take your time</p>
+        <noscript><p class="atlas-noscript">Enable JavaScript to explore the 3D worlds and play.</p></noscript>
+      </div>
+      <aside class="atlas-world-count" aria-label={`${playable.length} explorable locations, ${GAMES.length} games, ${DESTINATIONS.length} possible answers`}>
+        <span class="atlas-orbit" aria-hidden="true"></span>
+        <span class="atlas-count">{String(playable.length).padStart(2, '0')}</span>
+        <span class="atlas-count-label">places to get lost</span>
+        <span class="atlas-count-detail">{GAMES.length} games / {DESTINATIONS.length} possible answers</span>
+      </aside>
+      <section class="atlas-how" aria-label="How to play">
+        <div><span class="atlas-step">01</span><p><strong>Arrive somewhere.</strong><span>A familiar place, without its name.</span></p></div>
+        <div><span class="atlas-step">02</span><p><strong>Follow your memory.</strong><span>Walk, look around, find the landmarks.</span></p></div>
+        <div><span class="atlas-step">03</span><p><strong>Name that city.</strong><span>Search the atlas. Lock in your guess.</span></p></div>
+      </section>
+    </main>
+    <footer class="atlas-colophon">
+      <p>Final Fantasy VI–X · The Legend of Dragoon · Chrono Trigger</p>
+      <p>An unofficial fan project. Small, reimagined slices of familiar worlds.<br />Game names belong to their respective owners. No affiliation or endorsement.</p>
+    </footer>
+
+    <dialog class="atlas-expedition" data-atlas-dialog aria-labelledby="atlas-round-title" aria-describedby="atlas-instructions">
+      <div class="atlas-view" data-atlas-view tabindex="0" role="group" aria-label="Mystery location. Drag to look, use WASD to walk."></div>
+      <div class="atlas-vignette" aria-hidden="true"></div>
+      <header class="atlas-hud">
+        <div class="atlas-hud-brand"><span aria-hidden="true">✧</span><span>LOST ATLAS</span></div>
+        <div class="atlas-round-heading"><p data-atlas-progress>Round 1 of 5</p><h2 id="atlas-round-title">Somewhere familiar</h2></div>
+        <button class="atlas-quiet" data-atlas-exit type="button" autofocus>Leave expedition</button>
+      </header>
+      <div class="atlas-loading" data-atlas-loading role="status"><span class="atlas-loading-star" aria-hidden="true">✧</span><p data-alexandria-loading>Finding your next destination…</p><button class="atlas-primary" data-atlas-retry type="button" hidden>Try this world again</button></div>
+      <span class="atlas-crosshair" aria-hidden="true"></span>
+      <div class="atlas-explore-ui" data-atlas-explore hidden>
+        <aside class="atlas-mystery"><span class="atlas-eyebrow" data-alexandria-location>Trust your memory</span><p data-alexandria-note>What feels familiar?</p></aside>
+        <div class="atlas-actions"><button class="atlas-primary" data-atlas-guess type="button">Make a guess</button><button class="atlas-quiet" data-alexandria-reset type="button">Reset view</button></div>
+        <div class="atlas-help" id="atlas-instructions"><span class="atlas-desktop-help">Drag to look · WASD to walk · Arrow keys to move & turn</span><span class="atlas-touch-help">Left thumb to walk. Right thumb to look.</span></div>
+        <div class="atlas-touch-controls" role="group" aria-label="Explore the mystery world">
+          <div class="atlas-thumb"><div class="atlas-stick" data-fp-stick="move" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Walk. Drag to move, or use WASD or arrow keys."><span class="atlas-stick-knob" aria-hidden="true">＋</span></div><span>Walk</span></div>
+          <div class="atlas-thumb"><div class="atlas-stick" data-fp-stick="look" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Look. Drag to turn, or use arrow keys."><span class="atlas-stick-knob" aria-hidden="true">◎</span></div><span>Look</span></div>
+        </div>
+      </div>
+      <section class="atlas-chooser" data-atlas-chooser aria-labelledby="atlas-choose-title" hidden>
+        <header><div><p class="atlas-eyebrow">Your destination</p><h2 id="atlas-choose-title">Where are we?</h2></div><button class="atlas-quiet" data-atlas-back type="button">Keep exploring</button></header>
+        <label class="atlas-search-label" for="atlas-search">Search city or game</label>
+        <input id="atlas-search" data-atlas-search type="search" placeholder="A place you remember…" autocomplete="off" spellcheck="false" />
+        <p class="atlas-answer-count" data-atlas-answer-count role="status"></p>
+        <div class="atlas-answer-list" data-atlas-answers role="group" aria-label="Possible cities"></div>
+        <footer><p data-atlas-selection>Select a city to make your guess.</p><button class="atlas-primary" data-atlas-lock type="button" disabled>Lock in guess</button></footer>
+      </section>
+      <section class="atlas-reveal" data-atlas-reveal aria-labelledby="atlas-reveal-title" hidden>
+        <p class="atlas-eyebrow" data-atlas-verdict></p><p class="atlas-reveal-game" data-atlas-reveal-game></p><h2 id="atlas-reveal-title" data-atlas-reveal-title></h2>
+        <p class="atlas-reveal-description" data-atlas-description></p><div class="atlas-reveal-landmark"><span>Look for</span><p data-atlas-landmark></p></div>
+        <p class="atlas-your-guess" data-atlas-your-guess></p><p class="atlas-your-guess" data-atlas-world-warning role="status" hidden>The 3D view was interrupted. Your guess is recorded; you can continue to the next step.</p><div class="atlas-reveal-bottom"><p data-atlas-points></p><button class="atlas-primary" data-atlas-next type="button">Next location</button></div>
+      </section>
+      <section class="atlas-results" data-atlas-results aria-labelledby="atlas-results-title" hidden>
+        <p class="atlas-eyebrow">Expedition complete</p><h2 id="atlas-results-title">A few places.<br />A thousand memories.</h2><p class="atlas-final-score" data-atlas-final-score></p><p class="atlas-results-note" data-atlas-results-note></p>
+        <ol class="atlas-results-list" data-atlas-results-list></ol><div class="atlas-results-actions"><button class="atlas-primary" data-atlas-replay type="button">Explore again</button><button class="atlas-quiet" data-atlas-home type="button">Choose different worlds</button></div>
+      </section>
+    </dialog>
+    <script>import '../scripts/jrpg-atlas';</script>
+  </body>
+</html>

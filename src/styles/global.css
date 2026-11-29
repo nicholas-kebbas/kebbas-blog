@@ -531,3 +531,9 @@ html[data-motion="still"] *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/* Four project links retain usable spacing on narrow phones. */
+@media (max-width: 480px) {
+  .site-header nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .site-header nav a:nth-child(even) { text-align: right; }
+}

@@ -4,7 +4,14 @@ import { createAlexandriaRendering } from '../lib/alexandria-rendering';
 import { movementVector, moveWithinWalkable } from '../lib/first-person-navigation';
 import { joystickInput } from '../lib/touch-joystick';
 
-export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal, cityId = 'alexandria') {
+export interface ExplorationOptions {
+  /** Quiz mode conceals landmark text until the answer is revealed by its UI. */
+  anonymous?: boolean;
+  canNavigate?: () => boolean;
+  onError?: () => void;
+}
+
+export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal, cityId = 'alexandria', settings: ExplorationOptions = {}) {
   // Download and decode before allocating a GPU context. Abort owns all loads.
   const world = await createCityScene(cityId, signal);
   if (signal.aborted) { world.dispose(); signal.throwIfAborted(); }
@@ -94,7 +101,9 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   function requestFrame() {
     if (!frame && !disposed && !failed && !document.hidden && dialog.open) frame = requestAnimationFrame(tick);
   }
+  const canNavigate = () => settings.canNavigate?.() ?? true;
   function actions() {
+    if (!canNavigate()) return { forward: 0, strafe: 0, turn: 0, tilt: 0 };
     return {
       // Analog walking is a little slower than keyboard movement for phone precision.
       forward: Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown')) - walkStick.y * .78,
@@ -108,6 +117,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     position = moveWithinWalkable(position, movementVector(forward, strafe, yaw, 3.2, dt), world.walkable, .38);
   }
   function updateLocation() {
+    if (settings.anonymous) return;
     const landmark = world.landmarks.reduce((closest,item) =>
       Math.hypot(item.x-position.x,item.z-position.z)<Math.hypot(closest.x-position.x,closest.z-position.z) ? item : closest);
     if (landmark.id === currentLandmark) return;
@@ -167,13 +177,13 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   }
 
   view.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || intro < 1 || drag) return;
+    if (!canNavigate() || event.button !== 0 || intro < 1 || drag) return;
     view.focus({ preventScroll: true });
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
     view.setPointerCapture(event.pointerId);
   }, options);
   view.addEventListener('pointermove', (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!canNavigate() || !drag || drag.id !== event.pointerId) return;
     yaw -= (event.clientX - drag.x) * .0035;
     pitch = clamp(pitch - (event.clientY - drag.y) * .0028, -.8, .95);
     drag.x = event.clientX;
@@ -185,6 +195,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   view.addEventListener('pointercancel', releaseLook, options);
   view.addEventListener('lostpointercapture', releaseLook, options);
   dialog.addEventListener('keydown', (event) => {
+    if (!canNavigate() || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
     if (event.altKey || event.ctrlKey || event.metaKey || !inputKeys.has(event.key.toLowerCase()) || intro < 1) return;
     event.preventDefault();
     const key = event.key.toLowerCase();
@@ -210,7 +221,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
       requestFrame();
     };
     stick.element.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || intro < 1 || stick.id !== null) return;
+      if (!canNavigate() || event.button !== 0 || intro < 1 || stick.id !== null) return;
       event.preventDefault();
       stick.element.focus({ preventScroll: true });
       const bounds = stick.element.getBoundingClientRect();
@@ -223,7 +234,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
       update(event);
     }, options);
     stick.element.addEventListener('pointermove', event => {
-      if (event.pointerId === stick.id) update(event);
+      if (canNavigate() && event.pointerId === stick.id) update(event);
     }, options);
     const release = (event: PointerEvent) => {
       if (event.pointerId !== stick.id) return;
@@ -241,6 +252,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     stick.element.addEventListener('contextmenu', event => event.preventDefault(), options);
   }
   dialog.querySelector('[data-alexandria-reset]')!.addEventListener('click', reset, options);
+  dialog.addEventListener('exploration:pause', clearInput, options);
   window.addEventListener('blur', clearInput, options);
   document.addEventListener('visibilitychange', () => {
     clearInput();
@@ -255,7 +267,8 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     cancelAnimationFrame(frame);
     frame = 0;
     dialog.dataset.state = 'error';
-    dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'The 3D view was interrupted. Return to the gallery, then open this world again.';
+    if (settings.onError) settings.onError();
+    else dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'The 3D view was interrupted. Return to the gallery, then open this world again.';
   }, options);
   const observer = new ResizeObserver(resize);
   cleanupOnError.push(() => observer.disconnect());

@@ -4,6 +4,8 @@ import { CityKit } from './city-kit';
 import { buildUrbanCity } from './city-worlds-urban';
 import { buildRuralCity } from './city-worlds-rural';
 import { buildOtherworldCity } from './city-worlds-otherworld';
+import { buildFF678City } from './city-worlds-ff678';
+import { buildOtherJRPGCity } from './city-worlds-jrpg';
 import { createCityAtmosphere } from './city-atmosphere';
 
 /** One source-based vignette is constructed per visit. No 12-world preload. */
@@ -14,7 +16,7 @@ export async function createCityScene(id:string,signal:AbortSignal) {
   let disposed=false;
   const dispose=()=>{if(disposed)return;disposed=true;owned.reverse().forEach(fn=>fn());scene.clear();};
   try {
-    const layout=buildUrbanCity(id,kit)??buildRuralCity(id,kit)??buildOtherworldCity(id,kit);
+    const layout=buildUrbanCity(id,kit)??buildRuralCity(id,kit)??buildOtherworldCity(id,kit)??buildFF678City(id,kit)??buildOtherJRPGCity(id,kit);
     if(!layout)throw new Error(`Unknown city ${id}`);
     signal.throwIfAborted();
     scene.add(kit.finish());scene.background=new THREE.Color(layout.sky);

@@ -16,6 +16,10 @@ Use Node 24 (matching the existing Vercel project). Site content lives in `src/p
 
 See [design notes](docs/observatory-design.md) for the interaction map and inspiration, [artwork provenance](docs/art-direction-v2-assets.md) for original image prompts, and [Alexandria artwork](docs/alexandria-artwork.md) for the FFIX-inspired backdrop and its generation prompt.
 
+## Lost Atlas
+
+[Play Lost Atlas](https://kebbas.com/atlas/) is a standalone JRPG location-guessing game: explore an anonymous first-person world, search 73 places, then lock in your guess. The first release has 18 playable scenes across Final Fantasy VI–X, The Legend of Dragoon and Chrono Trigger. See [game rules, scope and sources](docs/jrpg-atlas/README.md).
+
 ## Playable scenes
 
 Click **Enter this world** to take a short walk through any scene with a lantern-carrying traveler. Click/tap to walk, use WASD or arrow keys, or use the touch buttons. Find three lights, try another world, or press Escape to return. See [world exploration](docs/world-exploration.md) for controls and implementation.
