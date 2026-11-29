@@ -12,7 +12,7 @@ class SoftContactPass extends GTAOPass {
 }
 
 /** Restrained HDR light spill; the image-based light is prefiltered once per visit. */
-export async function createAlexandriaRendering(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, signal: AbortSignal) {
+export async function createAlexandriaRendering(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, signal: AbortSignal, options: { puddles?: boolean; environmentIntensity?: number } = {}) {
   const cleanup: Array<() => void> = [];
   let disposed = false;
   const dispose = () => {
@@ -34,16 +34,18 @@ export async function createAlexandriaRendering(renderer: THREE.WebGLRenderer, s
         const lighting = pmrem.fromEquirectangular(hdr);
         cleanup.push(() => lighting.dispose());
         scene.environment = lighting.texture;
-        scene.environmentIntensity = .32;
+        scene.environmentIntensity = options.environmentIntensity ?? .32;
         environmentLoaded = true;
       } finally { hdr.dispose(); pmrem.dispose(); }
     } catch (error) {
       signal.throwIfAborted();
       console.warn('[Alexandria] Dusk reflections unavailable; using the scene lighting.', error);
     }
-    const puddles = createAlexandriaPuddles();
-    scene.add(puddles.mesh);
-    cleanup.push(() => puddles.dispose());
+    if (options.puddles !== false) {
+      const puddles = createAlexandriaPuddles();
+      scene.add(puddles.mesh);
+      cleanup.push(() => puddles.dispose());
+    }
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     const composer = new EffectComposer(renderer, target);
     cleanup.push(() => composer.dispose());

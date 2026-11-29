@@ -1,6 +1,71 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { IMAGE_SCENES, imageLayersAt, LAST_PROCEDURAL_SCENE_INDEX, LAST_SCENE_INDEX, nearbyImageScenes, SCENES } from "../src/lib/scenes.ts";
+import { CITY_SCENES, FUTURISTIC_SCENES, galleryImageLayersAt, galleryIndexForHash, getGalleryScenes, IMAGE_SCENES, imageLayersAt, LAST_PROCEDURAL_SCENE_INDEX, LAST_SCENE_INDEX, legacyGalleryRedirect, nearbyGalleryImageScenes, nearbyImageScenes, proceduralProgressAt, SCENES } from "../src/lib/scenes.ts";
+
+test("the default gallery contains all twelve cities, and futuristic keeps fourteen distinct original stops", () => {
+  assert.equal(getGalleryScenes(), CITY_SCENES);
+  assert.equal(getGalleryScenes("cities"), CITY_SCENES);
+  assert.equal(getGalleryScenes("futuristic"), FUTURISTIC_SCENES);
+  assert.equal(CITY_SCENES.length, 12);
+  assert.equal(FUTURISTIC_SCENES.length, 14);
+  assert.equal(CITY_SCENES[0].id, "alexandria");
+  assert.ok(CITY_SCENES.every(scene => scene.image));
+  assert.ok(FUTURISTIC_SCENES.every(scene => !scene.image));
+  assert.deepEqual([...CITY_SCENES, ...FUTURISTIC_SCENES].map(scene => scene.id).sort(), SCENES.map(scene => scene.id).sort());
+});
+
+test("native city anchors and the previous Alexandria alias resolve in the local city coordinate system", () => {
+  assert.equal(galleryIndexForHash("#alexandria", CITY_SCENES), 0);
+  assert.equal(galleryIndexForHash("#dunes", CITY_SCENES), 0);
+  assert.equal(galleryIndexForHash("#top", CITY_SCENES), 0);
+  assert.equal(galleryIndexForHash("#treno", CITY_SCENES), 4);
+  assert.equal(galleryIndexForHash("#bran-bal", CITY_SCENES), 11);
+  assert.equal(galleryIndexForHash("#aurora", CITY_SCENES), -1);
+  assert.equal(galleryIndexForHash("#%broken", CITY_SCENES), -1);
+});
+
+test("legacy futuristic links move from the cities gallery to their exact new stop without redirecting again", () => {
+  for (const scene of FUTURISTIC_SCENES.filter(scene => scene.id !== "top")) {
+    assert.equal(legacyGalleryRedirect(`#${scene.id}`, "cities"), `/futuristic/#${scene.id}`);
+    assert.equal(legacyGalleryRedirect(`#${scene.id}`, "futuristic"), null);
+  }
+  assert.equal(legacyGalleryRedirect("#%61urora", "cities"), "/futuristic/#aurora");
+  assert.equal(legacyGalleryRedirect("#aurora"), null);
+});
+
+test("city, top, content, and unrecognized fragments stay on the current gallery", () => {
+  for (const hash of [...CITY_SCENES.map(scene => `#${scene.id}`), "#top", "#dunes", "#main", "#unknown", "#%broken", ""]) {
+    assert.equal(legacyGalleryRedirect(hash, "cities"), null, hash);
+    assert.equal(legacyGalleryRedirect(hash, "futuristic"), null, hash);
+  }
+});
+
+test("each futuristic stop retains its original shader palette despite the removed Alexandria position", () => {
+  FUTURISTIC_SCENES.forEach((scene, index) => assert.equal(proceduralProgressAt(index), SCENES.indexOf(scene) / LAST_SCENE_INDEX));
+  assert.equal(proceduralProgressAt(9.5), 10 / LAST_SCENE_INDEX);
+  assert.equal(proceduralProgressAt(-1), 0);
+  assert.equal(proceduralProgressAt(99), LAST_PROCEDURAL_SCENE_INDEX / LAST_SCENE_INDEX);
+});
+
+test("city image requests stay local and futuristic never requests city paintings", () => {
+  assert.deepEqual(nearbyGalleryImageScenes(0, CITY_SCENES), [0, 1]);
+  assert.deepEqual(nearbyGalleryImageScenes(4, CITY_SCENES), [3, 4, 5]);
+  assert.deepEqual(nearbyGalleryImageScenes(11, CITY_SCENES), [10, 11]);
+  for (let position = 0; position < 14; position += .1) {
+    assert.deepEqual(nearbyGalleryImageScenes(position, FUTURISTIC_SCENES), []);
+    assert.ok(nearbyGalleryImageScenes(position, CITY_SCENES).length <= 3);
+  }
+});
+
+test("the city gallery stays opaque through dissolves, skipped stops, and final boundaries", () => {
+  assert.deepEqual([...galleryImageLayersAt(0, new Set([0]), CITY_SCENES)], [[0, 1]]);
+  const layers = galleryImageLayersAt(.5, new Set([0, 1]), CITY_SCENES);
+  assert.equal(layers.get(0), 1);
+  assert.ok(Math.abs(layers.get(1)! - .5) < .000001);
+  assert.deepEqual([...galleryImageLayersAt(8, new Set([0]), CITY_SCENES, 0)], [[0, 1]]);
+  assert.deepEqual([...galleryImageLayersAt(11, new Set([11]), CITY_SCENES)], [[11, 1]]);
+  assert.equal(galleryImageLayersAt(0, new Set([0]), FUTURISTIC_SCENES).size, 0);
+});
 
 test("the original scene positions and native city anchors stay stable", () => {
   assert.equal(SCENES.length, 26);

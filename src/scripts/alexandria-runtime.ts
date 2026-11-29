@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { createAlexandriaScene } from '../lib/alexandria-scene';
+import { createCityScene } from '../lib/city-worlds';
 import { createAlexandriaRendering } from '../lib/alexandria-rendering';
 import { movementVector, moveWithinWalkable } from '../lib/first-person-navigation';
 import { joystickInput } from '../lib/touch-joystick';
 
-export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal) {
+export async function createAlexandriaExperience(dialog: HTMLDialogElement, view: HTMLElement, signal: AbortSignal, cityId = 'alexandria') {
   // Download and decode before allocating a GPU context. Abort owns all loads.
-  const world = await createAlexandriaScene(signal);
+  const world = await createCityScene(cityId, signal);
   if (signal.aborted) { world.dispose(); signal.throwIfAborted(); }
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
@@ -27,7 +27,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   const camera = new THREE.PerspectiveCamera(64, 1, .08, 600);
   camera.rotation.order = 'YXZ';
   signal.throwIfAborted();
-  const rendering = await createAlexandriaRendering(renderer, world.scene, camera, signal);
+  const rendering = await createAlexandriaRendering(renderer, world.scene, camera, signal, { puddles: false, environmentIntensity: world.indoor ? .12 : .28 });
   cleanupOnError.push(() => rendering.dispose());
   signal.throwIfAborted();
   view.replaceChildren(renderer.domElement);
@@ -47,7 +47,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   const note = dialog.querySelector<HTMLElement>('[data-alexandria-note]')!;
   let position = { x: world.spawn.x, z: world.spawn.z };
   let yaw = world.spawn.yaw;
-  let pitch = .22;
+  let pitch = world.spawn.pitch ?? .04;
   let drag: { id: number; x: number; y: number } | null = null;
   let frame = 0;
   let last = 0;
@@ -60,11 +60,6 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   cleanupOnError.push(() => { disposed = true; cancelAnimationFrame(frame); });
   const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
   const inputKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
-  const descriptions: Record<string, string> = {
-    court: 'Warm windows. Somewhere, a story is beginning.',
-    bridge: 'Above the mist, beneath the northern lights.',
-    terrace: 'The castle watches over a sleeping city.',
-  };
 
   function resize() {
     // Rotation or a viewport change must not leave a thumb held at an old origin.
@@ -112,11 +107,12 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     position = moveWithinWalkable(position, movementVector(forward, strafe, yaw, 3.2, dt), world.walkable, .38);
   }
   function updateLocation() {
-    const landmark = position.z > 12 ? 'court' : position.z < -30 ? 'terrace' : 'bridge';
-    if (landmark === currentLandmark) return;
-    currentLandmark = landmark;
-    location.textContent = landmark === 'court' ? 'The lantern court' : landmark === 'bridge' ? 'The moonlit bridge' : 'The castle terrace';
-    note.textContent = descriptions[landmark] + (view.dataset.detail === 'reduced' ? ' Some surface detail could not load.' : '');
+    const landmark = world.landmarks.reduce((closest,item) =>
+      Math.hypot(item.x-position.x,item.z-position.z)<Math.hypot(closest.x-position.x,closest.z-position.z) ? item : closest);
+    if (landmark.id === currentLandmark) return;
+    currentLandmark = landmark.id;
+    location.textContent = landmark.name;
+    note.textContent = landmark.note + (view.dataset.detail === 'reduced' ? ' Some surface detail could not load.' : '');
   }
   function tick(time: number) {
     frame = 0;
@@ -134,7 +130,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
       dialog.dataset.state = 'ready';
     }
     const ease = 1 - Math.pow(1 - intro, 3);
-    camera.position.set(position.x, 1.7 + (1 - ease) * 2.1, position.z + (1 - ease) * 5);
+    camera.position.set(position.x, (world.heightAt?.(position.x,position.z) ?? 0) + 1.7 + (1 - ease) * .7, position.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     const fov = 64 + (1 - ease) * 12;
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -159,7 +155,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     clearInput();
     position = { x: world.spawn.x, z: world.spawn.z };
     yaw = world.spawn.yaw;
-    pitch = .22;
+    pitch = world.spawn.pitch ?? .04;
     intro = 1;
     requestFrame();
   }
@@ -253,7 +249,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
     cancelAnimationFrame(frame);
     frame = 0;
     dialog.dataset.state = 'error';
-    dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'The 3D view was interrupted. Return to the gallery, then open Alexandria again.';
+    dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'The 3D view was interrupted. Return to the gallery, then open this world again.';
   }, options);
   const observer = new ResizeObserver(resize);
   cleanupOnError.push(() => observer.disconnect());

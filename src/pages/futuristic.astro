@@ -1,0 +1,21 @@
+---
+import GalleryPage from "../layouts/GalleryPage.astro";
+import AuroraBackdrop from "../components/AuroraBackdrop.astro";
+import ObservatoryCanvas from "../components/ObservatoryCanvas.astro";
+import WorldEntry from "../components/WorldEntry.astro";
+import WorldExplorer from "../components/WorldExplorer.astro";
+import "../styles/world-explorer.css";
+---
+
+<GalleryPage gallery="futuristic">
+  <Fragment slot="backdrop">
+    <AuroraBackdrop />
+    <div class="sculpture-stage" data-sculpture-stage>
+      <ObservatoryCanvas />
+    </div>
+  </Fragment>
+  <Fragment slot="explorer">
+    <WorldEntry gallery="futuristic" />
+    <WorldExplorer />
+  </Fragment>
+</GalleryPage>

@@ -37,6 +37,60 @@ export const SCENES: readonly Scene[] = [
 export const LAST_SCENE_INDEX = SCENES.length - 1;
 export const LAST_PROCEDURAL_SCENE_INDEX = SCENES.findIndex((scene) => scene.id === "zenith");
 export const IMAGE_SCENES = SCENES.flatMap((scene, index) => scene.image ? [{ ...scene, image: scene.image, index }] : []);
+export type GalleryKind = "cities" | "futuristic";
+export const CITY_SCENES = SCENES.filter((scene) => !!scene.image);
+export const FUTURISTIC_SCENES = SCENES.filter((scene) => !scene.image);
+
+/** Gallery indices are local; the original registry remains the shader's coordinate system. */
+export function getGalleryScenes(kind?: string): readonly Scene[] {
+  return kind === "futuristic" ? FUTURISTIC_SCENES : CITY_SCENES;
+}
+
+export function galleryIndexForHash(hash: string, scenes: readonly Scene[]): number {
+  let id: string;
+  try { id = decodeURIComponent(hash.replace(/^#/, "")); } catch { return -1; }
+  if (id === "dunes") id = "alexandria";
+  if (id === "top" && scenes[0]?.image) return 0;
+  return scenes.findIndex((scene) => scene.id === id);
+}
+
+/** Preserve links to procedural scenes that previously lived on the homepage. */
+export function legacyGalleryRedirect(hash: string, gallery?: string): string | null {
+  if (gallery !== "cities") return null;
+  const index = galleryIndexForHash(hash, FUTURISTIC_SCENES);
+  // #top remains the top of either gallery, rather than changing experiences.
+  return index > 0 ? `/futuristic/#${FUTURISTIC_SCENES[index].id}` : null;
+}
+
+/** Interpolate across the removed Alexandria stop without changing the original procedural palettes. */
+export function proceduralProgressAt(position: number): number {
+  const bounded = Math.max(0, Math.min(FUTURISTIC_SCENES.length - 1, position));
+  const lower = Math.floor(bounded);
+  const upper = Math.min(FUTURISTIC_SCENES.length - 1, lower + 1);
+  const from = SCENES.indexOf(FUTURISTIC_SCENES[lower]);
+  const to = SCENES.indexOf(FUTURISTIC_SCENES[upper]);
+  return (from + (to - from) * (bounded - lower)) / LAST_SCENE_INDEX;
+}
+
+export function nearbyGalleryImageScenes(position: number, scenes: readonly Scene[]): number[] {
+  return scenes.flatMap((scene, index) => scene.image && Math.abs(index - position) <= 1.2 ? [index] : []);
+}
+
+/** All city stops are adjacent: never expose a blank layer while the destination decodes. */
+export function galleryImageLayersAt(position: number, ready: ReadonlySet<number>, scenes: readonly Scene[], fallback: number | null = null): Map<number, number> {
+  const layers = new Map<number, number>();
+  if (!scenes.length || !scenes.some((scene) => scene.image)) return layers;
+  const bounded = Math.max(0, Math.min(scenes.length - 1, position));
+  const lower = Math.floor(bounded);
+  const upper = Math.min(scenes.length - 1, lower + 1);
+  if (ready.has(lower)) {
+    layers.set(lower, 1);
+    const incoming = ease((bounded - lower - .1) / .8);
+    if (upper !== lower && incoming > 0 && ready.has(upper)) layers.set(upper, incoming);
+  } else if (ready.has(upper)) layers.set(upper, 1);
+  else if (fallback !== null && ready.has(fallback)) layers.set(fallback, 1);
+  return layers;
+}
 const imageRunStart = SCENES.findIndex((scene, index) => scene.image && SCENES.slice(index).every((item) => item.image));
 
 const ease = (value: number) => {

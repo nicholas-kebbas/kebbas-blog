@@ -1,20 +1,21 @@
 ---
-import { IMAGE_SCENES } from "../lib/scenes";
-// Original FFIX-inspired paintings. Image sources activate only near their scroll stops.
+import { CITY_SCENES } from "../lib/scenes";
+// The opening painting is real server-rendered content; subsequent images activate only nearby.
 ---
 
 <div class="city-backdrops" aria-hidden="true">
-  {IMAGE_SCENES.map((scene) => (
-    <div class="city-backdrop" data-city-backdrop={scene.index} hidden>
+  {CITY_SCENES.map((scene, index) => (
+    <div class="city-backdrop" data-city-backdrop={index} hidden={index !== 0} style={index === 0 ? "--city-opacity: 1" : undefined}>
       <picture>
-        <source media="(max-width: 650px) and (max-height: 600px)" data-srcset={`/images/${scene.image}-ffix-mobile.webp`} />
+        <source media="(max-width: 650px) and (max-height: 600px)" srcset={index === 0 ? `/images/${scene.image}-ffix-mobile.webp` : undefined} data-srcset={`/images/${scene.image}-ffix-mobile.webp`} />
         <img
+          src={index === 0 ? `/images/${scene.image}-ffix.webp` : undefined}
           data-src={`/images/${scene.image}-ffix.webp`}
           width="1672"
           height="941"
           alt=""
           decoding="async"
-          fetchpriority="low"
+          fetchpriority={index === 0 ? "high" : "low"}
           draggable="false"
         />
       </picture>

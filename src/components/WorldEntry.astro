@@ -1,0 +1,14 @@
+---
+import { getGalleryScenes, type GalleryKind } from "../lib/scenes";
+interface Props { gallery: GalleryKind; }
+const { gallery } = Astro.props;
+const first = getGalleryScenes(gallery)[0];
+---
+<button class="world-enter" data-world-enter hidden aria-haspopup="dialog">
+  <span class="world-enter-icon" aria-hidden="true">✧</span>
+  <span data-world-enter-label>{first.image ? `Step into ${first.name}` : "Enter this world"}</span>
+  <span class="world-enter-detail" data-world-enter-detail>{first.image ? "Explore in first person" : "A little escape"}</span>
+</button>
+<script>
+  import "../scripts/gallery-entry";
+</script>

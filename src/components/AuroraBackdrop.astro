@@ -469,7 +469,7 @@
     let pageActive = true;
     // The last procedural pose stays still beneath the city paintings.
     const clamp = (value: number) => Math.max(0, Math.min(LAST_PROCEDURAL_SCENE_INDEX / LAST_SCENE_INDEX, value));
-    const initial = Number(document.documentElement.dataset.scrollProgress || 0);
+    const initial = Number(document.documentElement.dataset.proceduralProgress || 0);
     let progress = Number.isFinite(initial) ? clamp(initial) : 0;
 
     function compile(type: number, source: string) {
@@ -557,7 +557,7 @@
       active = false;
     }
     function scroll(event: Event) {
-      const value = (event as CustomEvent<{ progress?: number }>).detail?.progress;
+      const value = (event as CustomEvent<{ proceduralProgress?: number }>).detail?.proceduralProgress;
       if (typeof value !== "number" || !Number.isFinite(value)) return;
       const next = clamp(value);
       if (next === progress) return;
@@ -603,7 +603,7 @@
     }, { signal: listeners.signal });
     window.addEventListener("pageshow", () => {
       pageActive = true;
-      const value = Number(document.documentElement.dataset.scrollProgress);
+      const value = Number(document.documentElement.dataset.proceduralProgress);
       if (Number.isFinite(value)) progress = clamp(value);
       requestRender();
     }, { signal: listeners.signal });
