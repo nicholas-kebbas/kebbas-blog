@@ -46,19 +46,22 @@ function render() {
   const filters = `${gameFilter.value}:${statusFilter.value}:${unavailable}`;
   if (lastEvents === state.events && lastFilters === filters) return;
   lastEvents = state.events; lastFilters = filters;
-  const cities = summary.cities.filter(city => (gameFilter.value === 'all' || city.gameId === gameFilter.value) && (statusFilter.value === 'all' || city.status === statusFilter.value));
+  const cities = summary.cities.filter(city => (gameFilter.value === 'all' || city.gameId === gameFilter.value) && (statusFilter.value === 'all' || (statusFilter.value === 'matched' ? city.status === 'matched' : city.status !== 'matched')));
   el('cities').replaceChildren();
   el('count').textContent = unavailable ? 'Journal unavailable' : `${cities.length} ${cities.length === 1 ? 'place' : 'places'}`;
   el('empty').hidden = unavailable || cities.length > 0;
   if (!unavailable) for (const city of cities) {
-    const card = node('article', '', 'journal-city'); card.dataset.status = city.status;
+    // A visit is saved immediately, so exposing its individual marker, name,
+    // game or date would give away an active round in another tab.
+    const matched = city.status === 'matched';
+    const card = node('article', '', 'journal-city'); card.dataset.status = matched ? 'matched' : 'unseen';
     const heading = node('div', '', 'journal-city-heading');
-    const symbol = node('span', city.status === 'matched' ? '✧' : city.status === 'seen' ? '◐' : '○', 'journal-city-symbol'); symbol.setAttribute('aria-hidden', 'true');
-    heading.append(node('span', gameName(city.gameId), 'journal-city-game'), symbol);
-    card.append(heading, node('h3', city.status === 'unseen' ? 'Uncharted' : city.name));
-    card.append(node('p', city.status === 'matched' ? 'Matched correctly' : city.status === 'seen' ? 'Explored · not yet matched' : 'Waiting to be discovered', 'journal-city-state'));
-    if (city.firstSeenAt) card.append(node('p', `First explored ${date(city.firstSeenAt)}`, 'journal-city-detail'));
-    if (city.attempts) card.append(node('p', `${city.correctMatches} correct / ${city.attempts} ${city.attempts === 1 ? 'guess' : 'guesses'}`, 'journal-city-detail'));
+    const symbol = node('span', matched ? '✧' : '○', 'journal-city-symbol'); symbol.setAttribute('aria-hidden', 'true');
+    heading.append(node('span', matched ? gameName(city.gameId) : 'A world to remember', 'journal-city-game'), symbol);
+    card.append(heading, node('h3', matched ? city.name : 'Uncharted'));
+    card.append(node('p', matched ? 'Matched correctly' : 'Make a correct guess to reveal this place.', 'journal-city-state'));
+    if (matched && city.firstMatchedAt) card.append(node('p', `First matched ${date(city.firstMatchedAt)}`, 'journal-city-detail'));
+    if (matched && city.attempts) card.append(node('p', `${city.correctMatches} correct / ${city.attempts} ${city.attempts === 1 ? 'guess' : 'guesses'}`, 'journal-city-detail'));
     el('cities').append(card);
   }
   const history = el('history'); history.replaceChildren();
@@ -72,8 +75,9 @@ function render() {
     const rounds = node('ol', '', 'journal-rounds');
     for (const round of expedition.rounds) {
       const destination = getDestination(round.destinationId)!;
-      const row = node('li', ''); const label = node('span', destination.name);
-      label.append(node('small', gameName(destination.gameId)));
+      const answered = round.guessId !== null;
+      const row = node('li', ''); const label = node('span', answered ? destination.name : 'Unknown location');
+      if (answered) label.append(node('small', gameName(destination.gameId)));
       const result = node('span', round.correct === null ? 'Explored · no guess' : round.correct ? '✧ Correct · +1,000' : `Chose ${getDestination(round.guessId!)!.name}`);
       row.append(label, result); rounds.append(row);
     }

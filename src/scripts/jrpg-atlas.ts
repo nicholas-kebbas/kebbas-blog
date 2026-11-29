@@ -200,8 +200,8 @@ function showResults() {
     const row = document.createElement('li'); row.className = 'atlas-result-row';
     const number = document.createElement('span'); number.className = 'atlas-result-number'; number.textContent = String(index + 1).padStart(2, '0');
     const info = document.createElement('div');
-    const title = document.createElement('strong'); title.textContent = answer.destination.name;
-    const details = document.createElement('small'); details.textContent = `${gameName(answer.destination.gameId)} · ${!answer.guess ? 'Skipped · no guess' : answer.points ? 'Correct' : `You chose ${answer.guess.name}`}`;
+    const title = document.createElement('strong'); title.textContent = answer.guess ? answer.destination.name : 'Unknown location';
+    const details = document.createElement('small'); details.textContent = !answer.guess ? 'Skipped · no guess' : `${gameName(answer.destination.gameId)} · ${answer.points ? 'Correct' : `You chose ${answer.guess.name}`}`;
     info.append(title, details);
     const points = document.createElement('span'); points.className = 'atlas-result-points'; points.textContent = answer.guess ? `+${answer.points.toLocaleString()}` : '—';
     row.append(number, info, points); list.append(row);

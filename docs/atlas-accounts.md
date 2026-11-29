@@ -23,6 +23,10 @@ A visit means the world opened; it does not mean the player explored every part 
 
 This is casual personal progress. World answers are available in the browser and players can fabricate their own event submissions. This release makes no anti-cheat or competitive leaderboard claim.
 
+### Spoiler-safe progress
+
+Visits count toward the aggregate explored total, but collection cards remain identical and uncharted until a correct match. They do not expose an unmatched city's name, game, visit marker, dates or individual attempt counts. Collection filters distinguish unmatched and matched places, not visited and unvisited ones. Recent expedition rows and skipped-round summaries with no guess conceal the destination and game; ordinary submitted-guess reveals still work. This is presentation-only: existing guest/account events and progress are preserved.
+
 ## Access and consistency
 
 - Unauthenticated requests cannot read or write progress.
