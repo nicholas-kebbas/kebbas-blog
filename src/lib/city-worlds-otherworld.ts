@@ -21,6 +21,43 @@ function local(x:number,y:number,z:number,ry:number,p:P):P {
   const v=new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0,1,0),ry);
   return [x+v.x,y+v.y,z+v.z];
 }
+/** Small modeled foliage and rock forms add close-range scale without large meshes. */
+function clearOfRoute(walkable:WalkRect[],x:number,z:number,r:number) {
+  return walkable.every(w=>x+r<w.minX||x-r>w.maxX||z+r<w.minZ||z-r>w.maxZ);
+}
+function stone(k:CityKit,mat:string,x:number,y:number,z:number,rx:number,ry:number,rz:number,seed=0) {
+  const g=new THREE.IcosahedronGeometry(1,2),p=g.getAttribute('position');
+  for(let i=0;i<p.count;i++) {const a=p.getX(i),b=p.getY(i),c=p.getZ(i),f=1+.09*Math.sin(a*8+b*6+c*9+seed);p.setXYZ(i,a*f,b*f,c*f);}
+  g.computeVertexNormals();k.add(g,mat,x,y,z,rx,ry,rz,new THREE.Euler(.08*Math.sin(seed),seed,.06*Math.cos(seed)));
+}
+function leaf(k:CityKit,x:number,y:number,z:number,yaw:number,length:number,width:number,tilt:number,mat='ow-frond') {
+  const vertices:number[]=[];
+  const p=(i:number,side:number):P=>{const t=i/5;return [side*Math.sin(t*Math.PI)*width,.12*Math.sin(t*Math.PI)*length,t*length];};
+  for(let i=0;i<5;i++) for(const side of [-1,1]) {const a=p(i,0),b=p(i,side),c=p(i+1,side),d=p(i+1,0);vertices.push(...a,...b,...c,...a,...c,...d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();
+  k.add(g,mat,x,y,z,1,1,1,new THREE.Euler(tilt,yaw,0,'YXZ'));
+}
+function fern(k:CityKit,x:number,z:number,r=1,y=0,seed=0) {
+  for(let i=0;i<11;i++) {
+    const a=i*2.39996+seed,l=r*(.7+(i%4)*.12),tip:P=[x+Math.sin(a)*l,y+.18+Math.cos(i)*.1,z+Math.cos(a)*l];
+    k.beam('ow-frond',[x,y+.03,z],tip,.018);
+    for(let j=1;j<5;j++) for(const side of [-1,1]) {
+      const t=j/5,px=THREE.MathUtils.lerp(x,tip[0],t),pz=THREE.MathUtils.lerp(z,tip[2],t);
+      leaf(k,px,y+.12,pz,a+side*.8,r*(.38-t*.16),r*.11,-.2);
+    }
+  }
+}
+function vine(k:CityKit,points:P[],seed=0) {
+  tube(k,'ow-bark',points,.028,16);
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  for(let i=0;i<15;i++) {const p=curve.getPoint(i/15);leaf(k,p.x,p.y,p.z,i*2.4+seed,.28,.12,-.9+Math.sin(i)*.4);}
+}
+function ancientTrunk(k:CityKit,x:number,z:number,y:number,h:number,r:number,seed:number) {
+  const g=new THREE.CylinderGeometry(r*.52,r,h,24,16),p=g.getAttribute('position');
+  for(let i=0;i<p.count;i++) {const xx=p.getX(i),yy=p.getY(i),zz=p.getZ(i),u=(yy+h/2)/h,a=Math.atan2(xx,zz),f=1+.13*Math.sin(a*7+u+seed)+.04*Math.sin(a*13-u*5);p.setXYZ(i,xx*f+Math.sin(u*2+seed)*r*.3,yy,zz*f+u*u*r*.8);}
+  g.computeVertexNormals();k.add(g,'ow-bark',x,y+h/2,z);
+  for(let i=0;i<9;i++) {const a=i*TAU/9+seed;tube(k,'ow-bark',[[x+Math.sin(a)*r*1.4,y-.4,z+Math.cos(a)*r*1.4],[x+Math.sin(a)*r,y+h*.16,z+Math.cos(a)*r],[x+Math.sin(a)*r*.63,y+h*.48,z+Math.cos(a)*r*.63]],r*.13,18);}
+}
 function flowerBed(k:CityKit,x:number,z:number,w:number,d:number,y=0) {
   k.sphere('ow-moss',x,y+.07,z,w/2,.35,d/2);
   for(let i=0;i<32;i++) {
@@ -56,6 +93,8 @@ function slateCap(k:CityKit,x:number,y:number,z:number,r:number,h:number) {
 function materials(k:CityKit) {
   k.material('ow-bark','timber','#67533d',{roughness:.92});
   k.material('ow-moss','rock','#52664b',{roughness:.96});
+  k.material('ow-frond','foliage','#728451',{roughness:.96,side:THREE.DoubleSide});
+  k.material('ow-clay','plaster','#a18b6d',{roughness:.95});
   k.material('ow-petal','plaster','#ded9ca',{roughness:.95});
   k.material('ow-lilac','plaster','#8176b2',{roughness:.9});
   k.material('ow-shingle','slate','#9fb6c5',{roughness:.5});
@@ -106,6 +145,34 @@ function cleyra(k:CityKit):CityLayout {
     flowerBed(k,s*5.9,-3.5,2.5,3.5); flowerBed(k,s*5.9,7,2.5,4.1);
   }
   k.rail(-7.5,11,-2.9,11,0,'ow-bark'); k.rail(2.9,11,7.5,11,0,'ow-bark');
+  // Vast forked trunk and layered branches enclose the sanctuary in a living tree.
+  // Secondary terraces stay in scenery: they do not imply an unverified route.
+  for(const [x,z,r,h] of [[-20,-23,4.6,47],[20,-25,5.3,49],[-18,13,4,44],[19,11,4.5,46],[0,-38,7.5,61]] as number[][]) {
+    ancientTrunk(k,x,z,-10,h,r,x*.4+z*.2);
+    for(let j=0;j<5;j++) {
+      const a=j*1.45+x*.1,ex=x+Math.sin(a)*8,ez=z+Math.cos(a)*8,yy=18+j*3.1;
+      tube(k,'ow-bark',[[x,yy-7,z],[x+Math.sin(a)*4,yy-2,z+Math.cos(a)*4],[ex,yy,ez]],.6,18);
+      k.sphere(j%2?'foliage':'leafLight',ex,yy+1,ez,6.8,3.3,6.3);
+    }
+  }
+  for(const side of [-1,1]) {
+    tube(k,'ow-bark',[[side*18,14,13],[side*12,19,7],[side*6,21,2],[0,22,-3]],.9);
+    for(let j=0;j<7;j++) k.sphere(j%2?'foliage':'leafLight',side*(4+j*1.7),21+Math.sin(j)*2,10-j*5,5.1,2.1,4.6);
+    for(let j=0;j<9;j++) {
+      const x=side*(9.6+j%3*1.2),z=11-j*2.6;
+      stone(k,'ow-moss',x,-.3,z,1.5,.7,1.2,j);
+      fern(k,x,z,.75,.2,j);
+      if(j%3===0) vine(k,[[x,3.4,z],[x-.3,2.3,z+.3],[x+.1,1.2,z+.5],[x-.1,.3,z+.6]],j);
+    }
+    // Trailing baskets soften the close timber rails, as in the field screens.
+    for(const z of [13,17]) {
+      const x=side*3.2;
+      k.add(new THREE.LatheGeometry([new THREE.Vector2(.16,0),new THREE.Vector2(.3,.1),new THREE.Vector2(.36,.4)],12),'ow-bark',x,-.25,z);
+      flowerBed(k,x,z,.7,.65,.17);
+      vine(k,[[x,.2,z],[x+.14,-.4,z+.08],[x,-1.1,z+.2]],z);
+    }
+  }
+
   // Broad botanical cathedral: curved body, flared violet roof and scrollwork.
   const cz=-20;
   k.cylinder('ow-bark',0,4.2,cz,6.6,6,6.2);
@@ -133,10 +200,24 @@ function cleyra(k:CityKit):CityLayout {
     torus(k,'cleyra-gilt',s*3.05,5.7,-12.82,.52,.12,new THREE.Euler(),1,.8);
     k.sphere('cleyra-gilt',s*3.05,5.7,-12.75,.16);
   }
+  // Leaf-shaped tracery and layered sills give the sanctuary a crafted skin.
+  for(const side of [-1,1]) {
+    for(let j=0;j<5;j++) {
+      const x=side*(2.8+j*.57),z=-13.7-j*.31;
+      tube(k,'cleyra-gilt',[[x,2,z],[x+side*.22,3.2,z+.05],[x,4.4,z],[x-side*.22,3.2,z+.05],[x,2,z]],.045,16);
+      k.sphere('cleyra-glass',x,3.2,z-.05,.14,.53,.06);
+    }
+    k.add(new THREE.LatheGeometry([new THREE.Vector2(.5,0),new THREE.Vector2(.68,.22),new THREE.Vector2(.43,.7),new THREE.Vector2(.6,.94)],18),'cleyra-gilt',side*5.1,1.2,-13.8);
+    flowerBed(k,side*5.1,-13.8,1.5,1.3,2.12);
+  }
   // Close blue-shingle pavilion and carved signpost: recognition at eye level.
   for(const [x,z,r] of [[-12,2,3.2],[12,-5,3.4]] as [number,number,number][]) {
     k.cylinder('ow-bark',x,2.8,z,r,5.6,r*.87); slateCap(k,x,5.4,z,r,3.9);
     k.door(x,0,z+r+.04,1.35,2.4);
+    for(let j=0;j<16;j++) {const a=j*TAU/16;tube(k,'ow-bark',[[x+Math.sin(a)*r,.1,z+Math.cos(a)*r],[x+Math.sin(a)*r*.96,2.6,z+Math.cos(a)*r*.96],[x+Math.sin(a)*r*.86,5.45,z+Math.cos(a)*r*.86]],.055,10);}
+    for(const yy of [.12,1.05,5.3]) torus(k,'ow-bark',x,yy,z,r*.99,.075,new THREE.Euler(Math.PI/2,0,0));
+    for(const side of [-1,1]) vine(k,[[x+side*2.4,4.8,z+r*.74],[x+side*2.3,3.4,z+r*.85],[x+side*2.55,2.3,z+r*.8],[x+side*2.4,.5,z+r*.8]],x+side);
+
     for(const s of [-1,1]) {
       k.window(x+s*1.7,2.2,z+r*.86,.55,1.4,0,false);
       k.sphere('ow-bark',x+s*1.7,2,z+r*.95,.5,.2,.3);
@@ -178,7 +259,9 @@ function blackMageVillage(k:CityKit):CityLayout {
   for(let x=-.8;x<4.6;x+=.45) k.box('timber',x,-.13,-13.4,.42,.26,3.25,Math.sin(x)*.018);
   const hut=(x:number,z:number,r:number,h:number,face=false)=> {
     const profile=[new THREE.Vector2(r*.86,0),new THREE.Vector2(r,1),new THREE.Vector2(r*.98,h*.7),new THREE.Vector2(r*.82,h)];
-    k.add(new THREE.LatheGeometry(profile,32),'mage-wall',x,0,z);
+    const wall=new THREE.LatheGeometry(profile,32),verts=wall.getAttribute('position');
+    for(let i=0;i<verts.count;i++) {const px=verts.getX(i),py=verts.getY(i),pz=verts.getZ(i),a=Math.atan2(px,pz),f=1+.035*Math.sin(a*3+py)*Math.sin(a)**2;verts.setXYZ(i,px*f,py,pz*f);}
+    wall.computeVertexNormals();k.add(wall,'mage-wall',x,0,z);
     const roof=[new THREE.Vector2(r*1.29,0),new THREE.Vector2(r*1.04,.55),new THREE.Vector2(r*.76,1.7),new THREE.Vector2(r*.42,2.8),new THREE.Vector2(.2,4.15)];
     k.add(new THREE.LatheGeometry(roof,40),'mage-thatch',x,h-.3,z);
     // Hundreds of short straw bundles, with deliberately uneven tips and lengths.
@@ -196,7 +279,7 @@ function blackMageVillage(k:CityKit):CityLayout {
         k.box('dark',x+s*.68,2.85,z+r*1.02,.035,1,.035);
       }
       tube(k,'mage-shutter',[[x-1.25,1.8,z+r*.93],[x-.7,1.57,z+r*1.02],[x+.2,1.5,z+r*1.04],[x+1.3,1.74,z+r*.92]],.14);
-      k.box('timber',x,.05,z+r+.7,3.1,.1,1.5);
+      for(let i=0;i<15;i++) {const px=x-1.4+i*.2;k.box('timber',px,.05+(i%3)*.008,z+r+.7,.185,.1,1.5+(i%4)*.03,0,.009*Math.sin(i));for(const dz of [-.58,.58]) k.add(new THREE.SphereGeometry(1,6,4),'iron',px,.11,z+r+.7+dz,.018,.008,.018);}
       k.box('timber',x,-.05,z+r+1.5,2.1,.1,.4);
     } else k.door(x,0,z+r+.03,1.3,2.15);
   };
@@ -237,6 +320,42 @@ function blackMageVillage(k:CityKit):CityLayout {
   k.cylinder('ow-bark',-8.6,.42,5.8,.8,.84,.72);
   torus(k,'timber',-8.6,.85,5.8,.53,.025,new THREE.Euler(Math.PI/2,0,0));
   flowerBed(k,-7.8,-.6,1.3,3.2); flowerBed(k,3.7,-1.6,.8,2.2);
+  // A continuous low woodland rise seals the bright horizon between trunks.
+  // Its inner ring stays below every existing path; outer rings are scenery.
+  const woodland:number[]=[],rings=[16,24,40,64],levels=[-.35,-.3,4.2,7.5];
+  const terrainPoint=(ring:number,i:number):P=>{const a=i*TAU/64,r=rings[ring],h=levels[ring]+(ring>1?Math.sin(a*5)*.9+Math.cos(a*9)*.35:0);return [Math.sin(a)*r,h,-5+Math.cos(a)*r];};
+  for(let ring=0;ring<3;ring++) for(let i=0;i<64;i++) {const a=terrainPoint(ring,i),b=terrainPoint(ring+1,i),c=terrainPoint(ring+1,i+1),d=terrainPoint(ring,i+1);woodland.push(...a,...b,...c,...a,...c,...d);}
+  const terrain=new THREE.BufferGeometry();terrain.setAttribute('position',new THREE.Float32BufferAttribute(woodland,3));terrain.computeVertexNormals();k.add(terrain,'ow-moss',0,0,0);
+  for(let i=0;i<30;i++) {const a=i*TAU/30;k.sphere(i%3?'foliage':'leafLight',Math.sin(a)*34,4.5+(i%3)*.4,-5+Math.cos(a)*34,5.3,3,5.1);}
+  // The clearing is nested in dense banks and close timber, not an open lawn.
+  // Additional hut backs suggest the screen's crowded village; they remain scenery.
+  hut(-17,-12,3,3.2);hut(-8,-20,3.2,3.3);hut(3,-24,3.7,3.4);hut(19,9,3.1,3.1);
+  for(let i=0;i<26;i++) {
+    const a=i*TAU/26,x=Math.sin(a)*(15+i%3*1.6),z=-5+Math.cos(a)*(20+i%2*2);
+    if(!clearOfRoute(walkable,x,z,3.3)) continue;
+    k.tree(x,z,11+i%5*1.2,i%5===0?'pine':'broad');
+    stone(k,'ow-moss',x,-.4,z,2.4,1.3,2.3,i*.7);
+    for(let j=0;j<3;j++) {const xx=x+Math.sin(j*2.4)*1.6,zz=z+Math.cos(j*2.4)*1.6;if(clearOfRoute(walkable,xx,zz,1)) fern(k,xx,zz,.9,.1,i+j);}
+  }
+  for(const [x,z,r] of [[-10.5,11,2.8],[10.8,7,2.3],[-8.9,-5,1.6],[10.2,-9,1.5],[-3,-18,2.1]] as number[][]) {
+    if(!clearOfRoute(walkable,x,z,r)) continue;
+    stone(k,'ow-moss',x,-.5,z,r,.95,r*.8,x);
+    for(let j=0;j<7;j++) {const a=j*2.4,xx=x+Math.sin(a)*r*.8,zz=z+Math.cos(a)*r*.7;if(clearOfRoute(walkable,xx,zz,.7)) fern(k,xx,zz,.65,.1,j);}
+  }
+  for(const side of [-1,1]) {
+    vine(k,[[side*2.65,5,-4.6],[side*2.9,3.8,-4.2],[side*2.5,2.4,-4],[side*2.7,.4,-4]],side);
+    k.box('timber',side*2.35,.45,-3.8,.7,.9,.7,.12*side);
+    for(let j=0;j<4;j++) k.box('ow-bark',side*2.35,.15+j*.2,-3.42,.75,.045,.05);
+    const x=side*3.55;
+    k.add(new THREE.LatheGeometry([new THREE.Vector2(.15,0),new THREE.Vector2(.3,.13),new THREE.Vector2(.35,.43),new THREE.Vector2(.2,.65)],16),'ow-clay',x,0,-2.6);
+    torus(k,'ow-clay',x,.65,-2.6,.2,.045,new THREE.Euler(Math.PI/2,0,0));
+  }
+  // Roots, leaf litter and rough cut edges are outside the navigable dirt strip.
+  for(let i=0;i<42;i++) {
+    const x=Math.sin(i*2.4)*(8+i%4*1.4),z=12-(i%17)*1.8;
+    if(clearOfRoute(walkable,x,z,.5)) {leaf(k,x,.025,z,i,.3,.11,-.03,'ow-lilac');if(i%3===0) fern(k,x,z,.45,0,i);}
+  }
+
   return {spawn:{x:0,z:14.8,yaw:0,pitch:.02},walkable,
     landmarks:[{id:'clearing',name:'Village clearing',note:'Earth paths, rough fencing and low thatched homes.',x:0,z:5.5},{id:'hut',name:'The face-like hut',note:'Paired shutters and curved timber trim beneath ragged thatch.',x:0,z:-.1},{id:'pond',name:'Pond-side passage',note:'A narrow boardwalk bends between the huts and still water.',x:5.8,z:-10}],
     sky:'#94a99d',fog:'#8b9f91',light:'#f2e6d3',ambient:.76,weather:'none',water:true};
@@ -252,7 +371,9 @@ function books(k:CityKit,x:number,y:number,z:number,angle:number,w:number,h:numb
       const bh=.5+(i*3+row)%5*.08,bp=at([-w/2+.16+i*.23,yy+.08+bh/2,.57]);
       const key=['book-sand','book-rust','book-olive','book-charcoal'][(i+row)%4];
       k.box(key,...bp,.17+(i%3)*.012,bh,.5,angle);
-      if(i%3===0) {const band=at([-w/2+.16+i*.23,yy+bh*.75,.83]);k.box('library-gold',...band,.16,.025,.02,angle);}
+      if(i%3===0) {for(const ly of [.22,.74]) {const band=at([-w/2+.16+i*.23,yy+bh*ly,.83]);k.box('library-gold',...band,.16,.025,.02,angle);}}
+      if(i%4===1) {const label=at([-w/2+.16+i*.23,yy+bh*.5,.834]);k.box('book-sand',...label,.1,.12,.015,angle);}
+      if(i%6===0) {const top=at([-w/2+.16+i*.23,yy+.08+bh,.57]);k.box('book-sand',...top,.14,.015,.46,angle);}
     }
   }
 }
@@ -284,6 +405,21 @@ function daguerreo(k:CityKit):CityLayout {
   k.cylinder('trim',0,-1.1,-7.5,6.4,.25);
   k.cylinder('library-dark',0,-2,-7.5,5.8,2);
   k.water(0,-1.75,-6,64,70,'#223b4d');
+  // Heavy curved masonry surrounds the shelves and continues down into the water.
+  k.add(new THREE.CylinderGeometry(23,23,20,64,1,true,Math.PI*.3,Math.PI*1.4),'library-dark',0,8,-7.5);
+  for(let row=0;row<10;row++) for(let j=0;j<35;j++) {
+    const a=-Math.PI*.64+(j+(row%2)*.5)*Math.PI*1.28/35,r=21.9;
+    k.box(row%3?'library-dark':'library-stone',Math.sin(a)*r,row*1.45-.9,-7.5-Math.cos(a)*r,2.25,1.39,1.05,-a);
+  }
+  // Buttressed platform and lower channels give the bridge a believable mass.
+  for(let j=0;j<14;j++) {const a=j*TAU/14,x=Math.sin(a)*5.55,z=-7.5+Math.cos(a)*5.55;k.box('library-dark',x,-2.4,z,.75,3.7,1.35,a);k.box('library-stone',x,-.45,z,1.15,.3,1.7,a);}
+  for(const s of [-1,1]) {
+    k.box('library-dark',s*10,-2.7,-11,6,2.7,22);
+    for(let z=-20;z<1;z+=3.2) {k.arch('library-stone',s*10,-2,z,2.4,2.1,.65);k.box('trim',s*10,.15,z,3.1,.25,.9);}
+  }
+  for(const r of [2.3,3.5,5.1]) torus(k,'library-gold',0,.012,-7.5,r,.014,new THREE.Euler(Math.PI/2,0,0));
+  for(let i=0;i<24;i++) {const a=i*TAU/24;k.box('library-dark',Math.sin(a)*4.1,.013,-7.5+Math.cos(a)*4.1,.035,.018,1.1,a);}
+
   const bridge:P[]=[[0,0,19],[-.45,0,13],[-2,0,8],[-1.9,0,3],[-.2,0,-2.6]];
   for(const s of [-1,1]) {
     tube(k,'trim',bridge.slice(0,4).map(p=>[p[0]+s*2.4,.2,p[2]]),.12);
@@ -305,6 +441,11 @@ function daguerreo(k:CityKit):CityLayout {
     books(k,x,0,z,-a,3.05,5.6); books(k,x,6.8,z,-a,3.05,5.5);
     const p=local(x,0,z,-a,[-1.78,0,1]);
     k.cylinder('library-stone',p[0],6,p[2],.47,12);
+    for(let f=0;f<8;f++) {const fa=f*TAU/8;k.cylinder('trim',p[0]+Math.sin(fa)*.43,6,p[2]+Math.cos(fa)*.43,.025,11.5);}
+    const corbel=local(x,0,z,-a,[0,5.85,2.55]);
+    k.box('library-dark',...corbel,2.6,.45,3,-a);
+    for(const dx of [-1.25,1.25]) {const q=local(x,0,z,-a,[dx,5.35,2.7]);k.box('trim',...q,.35,.65,2.25,-a);}
+
     for(const yy of [.2,6.3,12]) k.cylinder('trim',p[0],yy,p[2],.62,.3);
     k.arch('library-stone',x,7,z,2.8,6,.65,-a);
     const railp=local(x,0,z,-a,[0,6.45,2.4]);
@@ -333,6 +474,33 @@ function daguerreo(k:CityKit):CityLayout {
     k.beam('trim',[x,y,-22.24],[x+.45,y+.45,-22.22],.09,.06);
   }
   k.box('library-stone',0,.12,-14.5,8,.24,2.4);
+  // Original shallow relief work: coiling anatomy, fin-like shapes and small
+  // carved scales support the screen's serpent silhouette without a copied image.
+  for(let i=0;i<36;i++) {
+    const t=i/35,y=1.7+t*9.1,x=Math.sin(t*Math.PI*2.2)*1.55;
+    k.add(new THREE.ConeGeometry(.15,.42,5),'trim',x+.34,y,-22.06,1,1,.35,new THREE.Euler(0,0,-.65+Math.sin(t*6)*.25));
+    k.sphere('library-stone',x,y,-22.15,.22,.15,.08);
+  }
+  for(const side of [-1,1]) {
+    tube(k,'trim',[[side*.8,6,-22.18],[side*2.7,7.2,-22.18],[side*3.1,9.7,-22.2],[side*1.2,8.8,-22.18]],.1,18);
+    for(let i=0;i<5;i++) tube(k,'library-stone',[[side*1.2,6.4+i*.3,-22.12],[side*(2.9-i*.26),8.8-i*.25,-22.1]],.055,8);
+    for(let i=0;i<9;i++) k.box('trim',side*3.28,1.5+i*1.23,-22.35,.24,.24,.12,0,Math.PI/4);
+  }
+  k.sphere('library-dark',-.96,11.27,-21.99,.055,.045,.035);
+  // Stone-framed reading recesses and ladders remain outside the central route.
+  for(const side of [-1,1]) {
+    const x=side*9.3,z=-14.5;
+    k.box('library-wood',x,.92,z,3,.16,1.6,.13*side);
+    for(const dx of [-1.2,1.2]) for(const dz of [-.6,.6]) k.box('library-wood',x+dx,.45,z+dz,.12,.9,.12);
+    for(let j=0;j<6;j++) {const yy=1.05+j*.105;k.box(j%2?'book-rust':'book-sand',x-.65,yy,z,.62,.09,.8,.08*j);}
+    k.box('book-sand',x+.6,1.04,z,.72,.035,.6,.12,side*.12);
+    k.box('library-wood',x+.6,.89,z,.82,.17,.68,.12,side*.12);
+    const lx=side*12,lz=-18.3;
+    k.beam('library-wood',[lx-.55,0,lz+1],[lx-.55,7,lz],.09);
+    k.beam('library-wood',[lx+.55,0,lz+1],[lx+.55,7,lz],.09);
+    for(let j=0;j<17;j++) {const y=.25+j*.39;k.beam('library-wood',[lx-.55,y,lz+1-y/7],[lx+.55,y,lz+1-y/7],.075);}
+  }
+
   // Stone lift apparatus visible in the left side alcove.
   k.box('library-dark',-13,1.6,2,7,7,7);
   k.box('library-stone',-13,2.2,5.6,3.6,4.4,2.9);
@@ -341,9 +509,20 @@ function daguerreo(k:CityKit):CityLayout {
   k.arch('trim',-9,0,2.2,2.4,5.3,.45);
   k.beam('timber',[-8.2,.1,4.8],[-7.7,3.9,4.6],.13);
   for(const x of [-13.6,-12.4]) k.beam('iron',[x,1.2,3.5],[x,1.6,4],.08);
+  for(const r of [.45,.9,1.3]) torus(k,'library-dark',-13,4.51,5.6,r,.035,new THREE.Euler(Math.PI/2,0,0));
+  for(let j=0;j<12;j++) {const a=j*TAU/12;k.box('library-gold',-13+Math.sin(a)*1.08,4.54,5.6+Math.cos(a)*1.08,.12,.025,.24,a);}
+  for(const side of [-1,1]) {
+    k.box('library-stone',-13+side*2.3,2.6,4.4,.6,5.2,1.2);
+    for(let i=0;i<10;i++) k.box('library-dark',-13+side*2.3,.3+i*.49,5.04,.3,.12,.08);
+    k.cylinder('iron',-13+side*2.3,2.7,4.7,.045,4.8);
+  }
+  k.box('library-stone',-8.7,1.7,3.4,.8,1.1,.6);
+  k.beam('iron',[-8.7,1.7,3.8],[-8.4,2.5,4.1],.065);
+  k.sphere('library-gold',-8.4,2.5,4.1,.12);
+
   return {spawn:{x:0,z:17,yaw:0,pitch:.03},walkable,
     landmarks:[{id:'bridge',name:'Library bridge',note:'A curved stone approach above dark water.',x:-2,z:8},{id:'platform',name:'The relief platform',note:'A circular landing faces the tall carved panel and book-lined galleries.',x:0,z:-7},{id:'lift',name:'Water machinery',note:'A patterned stone lift block sits in the side chamber.',x:-3,z:-4.5}],
-    sky:'#151c20',fog:'#35413f',light:'#d4d4bd',ambient:.72,weather:'none',indoor:true,water:true};
+    sky:'#151c20',fog:'#35413f',light:'#d4d4bd',ambient:1.0,weather:'none',indoor:true,water:true};
 }
 
 /** References:
@@ -397,9 +576,37 @@ function branBal(k:CityKit):CityLayout {
     const dx=Math.sin(a),dz=Math.cos(a);
     tube(k,'terra-red',[[x-dx*.24,-.16,z-dz*.24],[x,.12,z],[x+dx*.18,.05,z+dz*.18]],.045,8);
   }
+  // Deep violet enclosing masses and nested vaults close the small settlement.
+  // These are restrained inferred backfaces, not additional named game locations.
+  for(const side of [-1,1]) {
+    stone(k,'terra-dark',side*25,5,-6,7.5,15,21,side*2);
+    stone(k,'terra-purple',side*23,-1,13,9,6,8,side*3);
+    tube(k,'terra-red',[[side*21,-2,12],[side*22,6,4],[side*23,16,-6],[side*20,25,-20]],.85,32);
+  }
+  stone(k,'terra-dark',0,6,-34,26,18,7,2.1);
+  for(let i=0;i<4;i++) {
+    const z=-24+i*5;
+    tube(k,'terra-purple',[[-23,1,z+12],[-22,14,z+6],[-13,21+i,z],[0,24+i,z-4],[13,22+i,z],[23,14,z+6],[24,1,z+12]],.55+i*.08,48);
+    tube(k,'terra-red',[[-22,4,z+12],[-20,14,z+6],[-12,20+i,z],[0,22+i,z-4],[12,20+i,z],[22,14,z+6]],.12,44);
+  }
+  const mineralWindow=(x:number,y:number,z:number,w:number,h:number)=> {
+    const shape=new THREE.Shape();shape.moveTo(0,-h/2);shape.bezierCurveTo(-w*.7,-h*.15,-w*.5,h*.3,0,h/2);shape.bezierCurveTo(w*.5,h*.3,w*.7,-h*.15,0,-h/2);
+    k.add(new THREE.ShapeGeometry(shape,16),'terra-cyan',x,y,z,1,1,1);
+    tube(k,'terra-pale',[[x,y-h/2,z+.04],[x-w*.44,y-h*.1,z+.04],[x-w*.3,y+h*.3,z+.04],[x,y+h/2,z+.04],[x+w*.3,y+h*.3,z+.04],[x+w*.44,y-h*.1,z+.04],[x,y-h/2,z+.04]],.065,24);
+    k.beam('terra-purple',[x,y-h*.4,z+.08],[x,y+h*.4,z+.08],.045);
+    for(const dy of [-.2,.2]) k.beam('terra-purple',[x-w*.34,y+dy*h,z+.08],[x+w*.34,y+dy*h,z+.08],.035);
+  };
   // Dark, segmented eaves over deep maroon webs give Terra its alien anatomy.
   const ribFacade=(x:number,z:number,w:number,h:number)=> {
     k.sphere('terra-dark',x,h*.48,z,w*.56,h*.6,2.45);
+    for(const side of [-1,1]) mineralWindow(x+side*w*.32,h*.46,z+2.1,.95,h*.27);
+    // Short overlapping shell ribs and seams wrap around the actual body.
+    for(let j=0;j<13;j++) {
+      const a=-1.4+j*2.8/12,xx=Math.sin(a)*w*.55,zz=Math.cos(a)*2.45;
+      tube(k,j%3?'terra-red':'terra-purple',[[x+xx*.83,.1,z+zz*.8],[x+xx,h*.28,z+zz],[x+xx*.9,h*.63,z+zz*.95],[x+xx*.6,h*.95,z+zz*.7]],.055+j%3*.015,16);
+    }
+    for(let j=0;j<9;j++) {torus(k,'terra-red',x,h*.32+j*.14,z,1.7,.055,new THREE.Euler(Math.PI/2,0,0),w*.19,1.3);}
+
     for(const side of [-1,1]) {
       tube(k,'terra-red',[[x+side*w*.5,-.4,z+2.5],[x+side*w*.55,h*.5,z+2.4],[x+side*w*.36,h,z+2.2]],.85);
       for(let n=0;n<7;n++) torus(k,'terra-purple',x+side*w*.51,.4+n*h/8,z+2.5,.8,.11,new THREE.Euler(Math.PI/2,0,0),1,1.1);
@@ -414,6 +621,23 @@ function branBal(k:CityKit):CityLayout {
     for(let i=0;i<5;i++) tube(k,'terra-red',[[x-w*.45+i*w*.2,h*.55,z+2.7],[x-w*.35+i*w*.16,h*.88,z+2.9],[x-w*.25+i*w*.12,h+1,z+1]],.09);
   };
   ribFacade(5,-19,12,8); ribFacade(16.8,3,8,6.3); ribFacade(-15,-2,7.5,6);
+  // Close bank grooves, pale joints, and tiny mineral seams add scale to the pool.
+  for(let i=0;i<48;i++) {
+    const a=i*TAU/48,x=1+Math.sin(a)*6.2,z=-1.9+Math.cos(a)*8.2;
+    tube(k,'terra-red',[[x-Math.sin(a)*.3,-.6,z-Math.cos(a)*.3],[x,.06,z],[x+Math.sin(a)*.05,.12,z+Math.cos(a)*.05]],.028,8);
+  }
+  for(const [x,z] of [[-12,-13],[12,-12],[-12,9],[12,11]]) {
+    for(let j=0;j<3;j++) k.add(new THREE.ConeGeometry(.08+j*.02,.28+j*.13,5),'terra-cyan',x+j*.17,.15+j*.04,z,1,1,1,new THREE.Euler(.14*j,0,.18*j));
+    tube(k,'terra-pale',[[x-.5,.08,z-.1],[x,.14,z],[x+.6,.09,z+.1]],.045,10);
+  }
+  for(const side of [-1,1]) {
+    for(let j=0;j<9;j++) {
+      const z=-13+j*2.5,x=side<0?-11.15:11.7;
+      tube(k,'terra-purple',[[x,-.1,z],[x+side*.5,.55,z+.2],[x+side*.9,.9,z+.3]],.16,9);
+      tube(k,'terra-red',[[x,.02,z],[x+side*.4,.55,z+.2],[x+side*.7,.72,z+.25]],.04,8);
+    }
+  }
+
   // Singular cyan stone glimpsed through the meeting-hall threshold.
   k.cylinder('terra-pale',5,.2,-15.5,2,.4);
   k.add(new THREE.ConeGeometry(1.4,3,6),'terra-cyan',5,3,-15.5,1,1,1,new THREE.Euler(Math.PI,0,.08));

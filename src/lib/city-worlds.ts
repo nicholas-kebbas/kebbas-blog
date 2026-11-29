@@ -4,6 +4,7 @@ import { CityKit } from './city-kit';
 import { buildUrbanCity } from './city-worlds-urban';
 import { buildRuralCity } from './city-worlds-rural';
 import { buildOtherworldCity } from './city-worlds-otherworld';
+import { createCityAtmosphere } from './city-atmosphere';
 
 /** One source-based vignette is constructed per visit. No 12-world preload. */
 export async function createCityScene(id:string,signal:AbortSignal) {
@@ -17,6 +18,7 @@ export async function createCityScene(id:string,signal:AbortSignal) {
     if(!layout)throw new Error(`Unknown city ${id}`);
     signal.throwIfAborted();
     scene.add(kit.finish());scene.background=new THREE.Color(layout.sky);
+    const atmosphere=createCityAtmosphere(id,layout);scene.add(atmosphere.group);owned.push(()=>atmosphere.dispose());
     scene.fog=new THREE.FogExp2(layout.fog,layout.indoor ? .012 : .0045);
     scene.add(new THREE.HemisphereLight(layout.light,layout.indoor?'#282019':'#494638',layout.ambient??.8));
     const key=new THREE.DirectionalLight(layout.light,layout.indoor ? .7 : 2.6);
@@ -28,14 +30,14 @@ export async function createCityScene(id:string,signal:AbortSignal) {
     if(!layout.indoor){
       const sky=new THREE.Mesh(new THREE.SphereGeometry(250,32,20),new THREE.ShaderMaterial({
         side:THREE.BackSide,depthWrite:false,
-        uniforms:{zenith:{value:new THREE.Color(layout.sky)},horizon:{value:new THREE.Color(layout.fog)},clouds:{value:id==='bran-bal'?0:1}},
+        uniforms:{zenith:{value:new THREE.Color(layout.sky)},horizon:{value:new THREE.Color(layout.fog)},clouds:{value:id==='bran-bal'?0:1},time:{value:0}},
         vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:`varying vec3 v;uniform vec3 zenith;uniform vec3 horizon;uniform float clouds;
+        fragmentShader:`varying vec3 v;uniform vec3 zenith;uniform vec3 horizon;uniform float clouds;uniform float time;
           float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
           float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
           float fbm(vec2 p){float r=0.,a=.5;for(int i=0;i<5;i++){r+=a*noise(p);p=mat2(.8,.6,-.6,.8)*p*2.03+17.;a*=.5;}return r;}
           void main(){vec3 d=normalize(v);float h=pow(clamp(d.y,0.,1.),.45);vec3 c=mix(horizon,zenith,h);
-            vec2 p=d.xz/max(.2,d.y+.28)*2.5;
+            vec2 p=d.xz/max(.2,d.y+.28)*2.5+vec2(time*.004,time*.001);
             float n=fbm(p+vec2(fbm(p*.5),fbm(p*.5+13.))*1.6);
             float density=smoothstep(.44,.7,n)*smoothstep(.01,.25,d.y)*clouds;
             float silver=clamp((n-fbm(p+vec2(.07,.035)))*4.+.5,0.,1.);
@@ -44,7 +46,7 @@ export async function createCityScene(id:string,signal:AbortSignal) {
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
-      }));scene.add(sky);owned.push(()=>{sky.geometry.dispose();sky.material.dispose();});
+      }));scene.add(sky);kit.animate(time=>{sky.material.uniforms.time.value=time;});owned.push(()=>{sky.geometry.dispose();sky.material.dispose();});
     }
     // Subdued distant terrain gives the bounded street a setting. These contours
     // are authored atmospheric context, never a navigable or surveyed game map.
@@ -70,6 +72,6 @@ export async function createCityScene(id:string,signal:AbortSignal) {
       kit.animate(t=>{for(let i=0;i<count;i++){const x=seeds[i*3],y=30-((seeds[i*3+1]+t*11)%30),z=seeds[i*3+2];positions.set([x,y,z,x-.11,y-.65,z+.06],i*6);}geometry.attributes.position.needsUpdate=true;});
       owned.push(()=>{geometry.dispose();(rain!.material as THREE.Material).dispose();});
     }
-    return {...layout,scene,fallbackAssets:surfaces.fallbackAssets,update(elapsed:number,_camera:THREE.Camera){kit.update(elapsed);},dispose};
+    return {...layout,scene,fallbackAssets:surfaces.fallbackAssets,update(elapsed:number,_camera:THREE.Camera){kit.update(elapsed);atmosphere.update(elapsed);},dispose};
   } catch(error){dispose();throw error;}
 }

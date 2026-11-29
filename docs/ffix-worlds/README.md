@@ -37,8 +37,12 @@ Some proposed research routes were intentionally reduced to shorter implemented 
 
 Downloaded game screenshots and contact sheets remained in the local research workspace. They were not added to production assets or used as shipped textures. Source links document visual evidence; they do not assert a license to redistribute the referenced images. The new city geometry is original, including the necessary unseen surfaces and relief interpretations.
 
+## Iterative detail work
+
+The [November 28 immersion pass](immersion-pass-2026-11-28.md) adds city-specific architectural layers, vegetation, weather details and smoother stair movement while retaining these short scene boundaries.
+
 ## Verification and release status
 
 Integration verification reported **62 passing tests**, a successful build and a successful strict TypeScript check. Desktop city renders and mobile layouts were reviewed, with follow-up fixes to visible geometry, navigation boundaries and presentation. These checks cover the implementation and inspected layouts; they do not establish identical performance on every device or exact fidelity to unobserved game geometry.
 
-This document records the implementation ready for final release review. **It does not confirm a production deployment.** Production status requires a separate deployment result and public readback.
+The first researched release, commit `a631822`, was deployed and publicly verified on November 28, 2026 (America/Los_Angeles). Subsequent iterations keep their separate test, deployment and public-readback records in the local release ledger. A code change or requested deployment alone does not confirm a production update.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WalkRect } from './first-person-navigation';
-import { createBarkTextures, createLeafTexture } from './city-nature.ts';
+import { createBarkTextures, createLeafTexture, createNeedleTexture } from './city-nature.ts';
 import { createCityWater } from './city-water.ts';
 
 export interface CityLayout {
@@ -23,6 +23,8 @@ export class CityKit {
   private ownedMaterials = new Set<THREE.Material>();
   private ownedTextures = new Set<THREE.Texture>();
   private bark?: ReturnType<typeof createBarkTextures>;
+  private leaves?: THREE.Texture;
+  private needles?: THREE.Texture;
   private animations: Array<(elapsed: number) => void> = [];
   private ownedObjects: Array<() => void> = [];
   private disposed = false;
@@ -69,13 +71,32 @@ export class CityKit {
     this.add(new THREE.CylinderGeometry(topRadius,r,h,24),mat,x,y,z);
   }
   cone(mat:string,x:number,y:number,z:number,r:number,h:number) { this.add(new THREE.ConeGeometry(r,h,24),mat,x,y,z); }
+  private foliageMaterial(needle=false,light=false) {
+    const key=`${needle?'needle':'leaf'}-sprays${light?'-light':''}`;
+    if(this.materials[key])return key;
+    const texture=needle ? (this.needles??=createNeedleTexture()) : (this.leaves??=createLeafTexture());
+    this.ownedTextures.add(texture);
+    const material=this.material(key,'foliage',light?'#cad6ad':'#9eae90',{
+      map:texture,alphaTest:needle?.28:.45,side:THREE.DoubleSide,roughness:.92,
+    });
+    const clock={value:0};
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.leafTime=clock;
+      shader.vertexShader='uniform float leafTime;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        float gust=sin(leafTime*.65+position.x*.21+position.z*.17);
+        float flutter=sin(leafTime*1.3+position.y*1.4+position.z*.8);
+        transformed.x+=(gust*.045+flutter*.012)*smoothstep(.2,2.,position.y);
+        transformed.z+=cos(leafTime*.48+position.x*.4)*.025;
+      `);
+    };
+    material.customProgramCacheKey=()=> 'city-leaf-sway-v1';
+    this.animate(t=>{clock.value=t;});
+    return key;
+  }
   sphere(mat:string,x:number,y:number,z:number,rx:number,ry=rx,rz=rx) {
     if ((mat==='foliage'||mat==='leafLight') && rx>.4) {
-      const key='leaf-sprays';
-      if(!this.materials[key]) {
-        const texture=createLeafTexture();this.ownedTextures.add(texture);
-        this.material(key,'foliage','#c8d2ac',{map:texture,alphaTest:.45,side:THREE.DoubleSide,roughness:.92});
-      }
+      const key=this.foliageMaterial(false,mat==='leafLight');
       for(let i=0;i<54;i++) {
         const a=i*2.39996,yy=1-2*(i+.5)/54,r=Math.sqrt(1-yy*yy),scale=.38+(i%5)*.035;
         this.add(new THREE.PlaneGeometry(rx*scale*2,Math.max(ry,rx*.6)*scale*1.8),key,
@@ -146,12 +167,31 @@ export class CityKit {
     this.box(name,x,y,z,.25,.4,.25);
     for(const dx of [-.16,.16])for(const dz of [-.16,.16])this.box('brass',x+dx,y,z+dz,.035,.52,.035);
     this.box('brass',x,y-.28,z,.42,.06,.42);this.cone('brass',x,y+.36,z,.34,.25);this.sphere('gold',x,y+.51,z,.055);
-    if(this.lights++<5){const light=new THREE.PointLight(color,14,11,2);light.position.set(x,y,z);this.group.add(light);}
+    if(this.lights++<5){const light=new THREE.PointLight(color,14,11,2);light.position.set(x,y,z);this.group.add(light);
+      this.animate(t=>{light.intensity=14*(1+Math.sin(t*2.1+x)*.025+Math.sin(t*4.7+z)*.012);});}
   }
   tree(x:number,z:number,height:number,kind:'pine'|'broad'='broad') {
-    this.cylinder('timber',x,height*.38,z,height*.026,height*.76,height*.012);
-    if(kind==='pine') {for(let i=0;i<5;i++)this.cone(i%2?'leafLight':'foliage',x,height*(.43+i*.12),z,height*(.22-i*.033),height*.35);return;}
-    for(let i=0;i<7;i++){const a=i*2.39996,r=height*.18,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,py=height*(.65+(i%3)*.11);this.beam('timber',[x,height*.45,z],[px,py,pz],height*.025);this.sphere(i%3?'foliage':'leafLight',px,py,pz,height*.22,height*.13,height*.2);}
+    if(!this.materials['tree-bark'])this.material('tree-bark','timber','#887964');
+    const lean=Math.sin(x*1.7+z)*height*.025;
+    const trunk=new THREE.CatmullRomCurve3([new THREE.Vector3(x,0,z),new THREE.Vector3(x+lean*.2,height*.28,z-.05),new THREE.Vector3(x-lean*.2,height*.55,z+.07),new THREE.Vector3(x+lean,height*.9,z)]);
+    const tube=new THREE.TubeGeometry(trunk,12,height*.028,8,false),p=tube.attributes.position;
+    // Taper the actual trunk cross-section around its curved centerline.
+    for(let i=0;i<p.count;i++){const t=Math.floor(i/9)/12,center=trunk.getPointAt(t),scale=1-t*.8;p.setXYZ(i,center.x+(p.getX(i)-center.x)*scale,center.y+(p.getY(i)-center.y)*scale,center.z+(p.getZ(i)-center.z)*scale);}
+    tube.computeVertexNormals();this.add(tube,'tree-bark',0,0,0);
+    for(let i=0;i<5;i++){const a=i*2.39996;this.beam('tree-bark',[x, .45,z],[x+Math.sin(a)*height*.07,.035,z+Math.cos(a)*height*.07],height*.027);}
+    if(kind==='pine') {
+      for(let tier=0;tier<7;tier++)for(let b=0;b<7;b++) {
+        const a=b/7*Math.PI*2+tier*.79,reach=height*(.23-tier*.028),y=height*(.34+tier*.085);
+        const ex=x+Math.sin(a)*reach,ez=z+Math.cos(a)*reach;
+        this.beam('tree-bark',[x,y+.1,z],[ex,y-.18,ez],height*.007);
+        for(let j=0;j<3;j++) {
+          const t=(j+.7)/3,key=this.foliageMaterial(true,(b+tier)%3===0),s=reach*.86;
+          this.add(new THREE.PlaneGeometry(s,s*.92),key,x+(ex-x)*t,y+.04+j*.03,z+(ez-z)*t,1,1,1,new THREE.Euler(-.65,a+j*.5,Math.sin(a)*.2),false);
+        }
+      }
+      return;
+    }
+    for(let i=0;i<7;i++){const a=i*2.39996,r=height*.18,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,py=height*(.65+(i%3)*.11);this.beam('tree-bark',[x,height*.45,z],[px,py,pz],height*.025);this.sphere(i%3?'foliage':'leafLight',px,py,pz,height*.22,height*.13,height*.2);}
   }
   water(x:number,y:number,z:number,w:number,d:number,color='#295163') {
     const water=createCityWater(x,y,z,w,d,color);this.group.add(water.mesh);

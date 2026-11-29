@@ -87,6 +87,27 @@ function pot(k: CityKit, x: number, y: number, z: number, size = .45, planted = 
   }
 }
 
+/** Small authored joinery details, merged through CityKit with the architecture.
+ * They supply readable scale without new textures or production game assets. */
+function barrel(k: CityKit, x: number, y: number, z: number, r = .35, h = .85, mat = 'timber') {
+  const profile = [new THREE.Vector2(r * .83, 0), new THREE.Vector2(r, h * .3), new THREE.Vector2(r * 1.02, h * .55), new THREE.Vector2(r * .83, h)];
+  k.add(new THREE.LatheGeometry(profile, 16), mat, x, y, z);
+  k.cylinder(mat, x, y + h - .025, z, r * .82, .05);
+  for (const yy of [.12, .47, .86]) ring(k, 'iron', x, y + h * yy, z, r * (yy > .8 ? .9 : 1.015), .025, Math.PI / 2);
+  for (let i = 0; i < 12; i++) {
+    const a = tau * i / 12;
+    k.beam('dark', [x + Math.cos(a) * r * .84, y + .04, z + Math.sin(a) * r * .84], [x + Math.cos(a) * r * .84, y + h - .04, z + Math.sin(a) * r * .84], .012);
+  }
+}
+
+function masonryArch(k: CityKit, mat: string, x: number, y: number, z: number, r: number, depth: number, yaw = 0, count = 13) {
+  for (let i = 0; i < count; i++) {
+    const a = (i + .5) / count * Math.PI;
+    const lx = Math.cos(a) * r, ly = Math.sin(a) * r;
+    k.box(mat, x + lx * Math.cos(yaw), y + ly, z - lx * Math.sin(yaw), r * Math.PI / count * .86, .25 + r * .07, depth, yaw, a - Math.PI / 2);
+  }
+}
+
 /** Swept roofs preserve the exaggerated bowed profile of the painted town,
  * while using the same mapped tile material as the rest of the PBR surfaces. */
 function bowedRoof(k: CityKit, mat: string, x: number, y: number, z: number, w: number, h: number, d: number, yaw = 0) {
@@ -118,6 +139,69 @@ function curvedHouse(k: CityKit, x: number, z: number, w: number, d: number, h: 
   const chimney = point(w * .3, h + w * .39, -d * .22);
   k.box('stone', ...chimney, .65, 2.1, .65, yaw);
   k.box('trim', chimney[0], chimney[1] + 1.05, chimney[2], .83, .18, .83, yaw);
+  // Worn plinth, staggered exposed stone corners and darker infill replace the
+  // blank ground-floor slab. Close shops echo Main Street's cloth, shutters,
+  // baskets and irregular joinery, rather than inventing named businesses.
+  const front = d / 2;
+  for (let row = 0; row < 3; row++) for (let col = 0; col < Math.ceil(w / .85); col++) {
+    const lx = -w / 2 + .4 + col * .85 + row % 2 * .16;
+    if (lx > w / 2 - .18 || Math.abs(lx) < .85) continue;
+    k.box(row % 2 ? 'alex-sandstone' : 'stone', ...point(lx, .12 + row * .23, front + .025), .76, .2, .075, yaw);
+  }
+  for (const side of [-1, 1]) {
+    const lx = side * w * .31;
+    k.box('timber', ...point(lx, 1.42, front + .065), 1.5, 1.75, .12, yaw);
+    k.box('dark', ...point(lx, 1.45, front + .14), 1.25, 1.48, .045, yaw);
+    for (let n = 0; n < 4; n++) k.box('alex-sunwood', ...point(lx - .49 + n * .326, 1.43, front + .18), .045, 1.44, .055, yaw);
+    for (const yy of [.91, 1.65, 2.19]) k.box('alex-sunwood', ...point(lx, yy, front + .2), 1.4, .06, .07, yaw);
+    for (const shutter of [-1, 1]) {
+      const slx = lx + shutter * .91;
+      k.box('alex-shutter', ...point(slx, 1.4, front + .12), .3, 1.7, .16, yaw + shutter * .09);
+      for (let n = 0; n < 8; n++) k.box('timber', ...point(slx, .69 + n * .2, front + .23), .27, .035, .04, yaw);
+    }
+    k.box('alex-sandstone', ...point(lx, .52, front + .12), 1.75, .17, .28, yaw);
+    k.box('timber', ...point(lx, 2.37, front + .1), 1.8, .14, .21, yaw);
+    // Cloth projects only overhead; all floor props stay outside the route.
+    for (let n = 0; n < 6; n++) {
+      const ax = lx - .83 + n * .33;
+      k.box(n % 2 ? 'alex-cloth' : 'alex-red', ...point(ax, 2.82, front + .35), .335, .035, .75, yaw);
+      k.box(n % 2 ? 'alex-cloth' : 'alex-red', ...point(ax, 2.69, front + .71), .335, .23, .04, yaw);
+    }
+    for (const edge of [-.98, .98]) {
+      k.beam('timber', point(lx + edge, 2.22, front + .08), point(lx + edge, 2.8, front + .71), .045);
+    }
+    // Curved bays have individual sill brackets and framed shutter hinges.
+    for (const dx of [-.54, .54]) {
+      k.beam('timber', point(lx + dx, h * .57 - .6, front + .08), point(lx + dx, h * .57 - .19, front + .74), .11);
+    }
+  }
+  const signX = w * .12;
+  curve(k, 'iron', [point(signX, 3.55, front + .03), point(signX, 3.69, front + .6), point(signX, 3.45, front + .72)], .035, 12);
+  k.box('alex-sunwood', ...point(signX, 3.06, front + .65), .63, .62, .08, yaw, -.05);
+  k.box('alex-cloth', ...point(signX, 3.08, front + .7), .5, .46, .025, yaw, -.05);
+  for (const yy of [2.94, 3.07, 3.2]) k.box('alex-red', ...point(signX, yy, front + .72), yy === 3.07 ? .3 : .2, .025, .02, yaw);
+  // Roof eaves, proud ridge caps, a dormer and staggered chimney courses make
+  // the oversized painted silhouette legible from a moving eye-height view.
+  for (const edge of [-1, 1]) {
+    k.beam('timber', point(-w / 2 - .32, h + .035, edge * (d / 2 + .34)), point(w / 2 + .32, h + .035, edge * (d / 2 + .34)), .14);
+  }
+  k.beam('alex-sandstone', point(0, h + w * .46, -d / 2 - .24), point(0, h + w * .46, d / 2 + .24), .17);
+  const dormer = point(-w * .12, h + .7, front * .65);
+  k.box(wall, ...dormer, 1.15, 1.55, .9, yaw);
+  k.window(...point(-w * .12, h + .18, front * .65 + .48), .57, .95, yaw, false);
+  bowedRoof(k, 'alex-roof', dormer[0], h + 1.48, dormer[2], 1.5, .95, 1.3, yaw);
+  for (let n = 0; n < 6; n++) {
+    k.box(n % 2 ? 'alex-sandstone' : 'stone', chimney[0], chimney[1] - .7 + n * .29, chimney[2], .68, .07, .68, yaw);
+  }
+  // The corridor has an 85 cm facade margin. The square/rear facades touch
+  // navigation directly, so their loose goods remain omitted from the floor.
+  if (Math.abs(x) < 8 && yaw !== 0) {
+    const p = point(w * .36, 0, front + .35);
+    barrel(k, p[0], 0, p[2], .25, .66, 'alex-sunwood');
+    const q = point(-w * .42, 0, front + .33);
+    crate(k, q[0], 0, q[2], .47);
+    k.box('alex-cloth', q[0], .52, q[2], .43, .09, .43, yaw);
+  }
 }
 
 function alexandria(k: CityKit): CityLayout {
@@ -131,6 +215,9 @@ function alexandria(k: CityKit): CityLayout {
   k.material('alex-road', 'paving', '#b6ac95', { roughness: .91 });
   k.material('alex-red', 'timber', '#953d32', { roughness: .8 });
   k.material('alex-cloth', 'plaster', '#d9c47f', { roughness: 1 });
+  k.material('alex-sandstone', 'stone', '#c5b597', { roughness: .92 });
+  k.material('alex-sunwood', 'timber', '#a07b50', { roughness: .91 });
+  k.material('alex-shutter', 'timber', '#637f71', { roughness: .86 });
   // The four square rectangles carve out the ticket kiosk, including its roof
   // supports. The alley ends at a visible closed door rather than castle access.
   const walkable: Rect[] = [
@@ -191,16 +278,53 @@ function alexandria(k: CityKit): CityLayout {
     k.box('alex-cloth', x, .86, -1.205, .33, .95, .025);
     k.box('gold', x, .31, -1.17, .39, .08, .05);
   }
+  // Kiosk joins and decorative panels stay inside the carved central island.
+  for (const side of [-1, 1]) {
+    k.box('gold', side * 1.29, .25, -2.35, .06, .13, 2.1);
+    k.box('gold', side * 1.29, 1.49, -2.35, .06, .13, 2.1);
+    for (let n = 0; n < 4; n++) {
+      const zz = -3.17 + n * .54;
+      k.box('alex-cloth', side * 1.315, .87, zz, .025, .95, .35);
+      k.sphere('gold', side * 1.34, .87, zz, .04, .12, .12);
+    }
+    for (const zz of [-3.35, -1.36]) k.box('gold', side * 1.28, .87, zz, .09, 1.6, .09);
+    curve(k, 'gold', [[side * 1.18, 2.84, -1.25], [side * .8, 3.05, -1.25], [side * .55, 3.02, -1.25]], .045, 12);
+  }
+  for (let n = 0; n < 22; n++) {
+    const a = n * tau / 22;
+    k.sphere(n % 2 ? 'gold' : 'alex-red', Math.cos(a) * 1.64, 3.09, -2.35 + Math.sin(a) * 1.25, .12, .2, .1);
+  }
+  k.box('alex-cloth', -.7, 1.77, -1.2, .36, .035, .21, -.13);
+  k.cylinder('brass', .65, 1.83, -1.2, .12, .17);
   k.lantern(0, 2.6, -1.05, '#ffcf8a');
   // A modest market margin: props stay against walls, outside the floor union.
   for (let i = 0; i < 4; i++) { crate(k, -9.55, 0, -5.8 + i * .9, .65); pot(k, 9.55, 0, -6 + i, .36); }
+  // Original surrounding roof volumes close the former blank terrain edges.
+  // These are atmospheric backsides, not claims about additional game routes.
+  for (let n = 0; n < 9; n++) {
+    const xx = -24 + n * 6, zz = -24 - n % 3 * 3.5, hh = 8.4 + n % 4 * 1.15;
+    k.box(n % 3 ? 'alex-plaster' : 'alex-green', xx, hh / 2, zz, 6.8, hh, 8);
+    bowedRoof(k, 'alex-roof', xx, hh, zz, 7.7, 3.3, 8.7, (n % 3 - 1) * .09);
+    k.box('alex-sandstone', xx + 1.8, hh + 3, zz - 1.5, .75, 2.2, .7);
+    k.window(xx - 1.5, hh - 2.6, zz + 4.03, .8, 1.7, 0, false);
+    k.window(xx + 1.4, hh - 2.4, zz + 4.03, .65, 1.5, 0, false);
+  }
+  for (const side of [-1, 1]) {
+    k.box('alex-green', side * 17.7, 4.4, 12, 7, 8.8, 23);
+    bowedRoof(k, 'alex-roof', side * 17.7, 8.8, 12, 8.3, 3.4, 24);
+    for (let n = 0; n < 5; n++) {
+      const zz = -6.5 + n * .53;
+      k.box('alex-sunwood', side * 9.52, .95, zz, .68, .08, .47);
+      k.sphere(n % 2 ? 'leafLight' : 'foliage', side * 9.55, 1.2, zz, .21, .16, .23);
+    }
+  }
   return {
     spawn: { x: 0, z: 19, yaw: 0, pitch: .025 }, walkable,
     sky: '#7facc2', fog: '#d8d0b5', light: '#fff0cf', ambient: 1.1, weather: 'none',
     landmarks: [
       { id: 'alexandria-main-street', name: 'Main Street', note: 'Bowed red roofs and projecting plaster bays crowd the patterned cobbles.', x: 0, z: 13 },
       { id: 'alexandria-ticket-square', name: 'The ticket square', note: 'Walk around the red-and-gold ticket kiosk, beneath the festival bunting.', x: 3.7, z: -1.5 },
-      { id: 'alexandria-alley', name: 'The alley mouth', note: 'The close town passage ends here; the castle is a separate part of Alexandria.', x: 7.2, z: -13.5 },
+      { id: 'alexandria-alley', name: 'The alley mouth', note: 'Red eaves lean over this narrow passage. A closed door marks the end of the walk.', x: 7.2, z: -13.5 },
     ],
   };
 }
@@ -218,6 +342,10 @@ function lindblum(k: CityKit): CityLayout {
   k.material('lind-aircab', 'gold', '#bc914a', { metalness: .4, roughness: .6 });
   k.material('lind-distance-wall', 'stone', '#82918c', { roughness: .93 });
   k.material('lind-distance-roof', 'slate', '#647d7b', { roughness: .72 });
+  k.material('lind-dark-brick', 'stone', '#785746', { roughness: .94 });
+  k.material('lind-cut-stone', 'stone', '#c0a386', { roughness: .83 });
+  k.material('lind-wood', 'timber', '#6e4c3b', { roughness: .87 });
+  k.material('lind-paper', 'plaster', '#b8a17f', { roughness: 1 });
   const edgeWidths = [7.3, 8.9, 10, 10.7, 10.9, 10.8, 10.1, 9.2, 8, 6.9];
   const walkable: Rect[] = edgeWidths.map((maxX, i) => ({ minX: i < 3 ? 3.5 : -6, maxX, minZ: i === 3 ? .7 : -6 + i * 2, maxZ: -4 + i * 2 }));
   walkable.push({ minX: 3.5, maxX: 10, minZ: 0, maxZ: .7 });
@@ -264,6 +392,51 @@ function lindblum(k: CityKit): CityLayout {
   k.window(-1.3, 4.25, .3, .7, 1.05, 0, false);
   k.box('banner', 2.65, 8.7, -.32, .72, 5.8, .06);
   k.box('gold', 2.65, 11.65, -.3, .84, .14, .15);
+  // The hideout reads as a deeply built, curved civic facade: stacked stone
+  // bases, a double door, chunky voussoirs and weathered copper joinery.
+  // Keep its final projection below z=.7, where the walking floor begins.
+  for (const side of [-1, 1]) {
+    const xx = -1.3 + side * 2.15;
+    k.box('lind-cut-stone', xx, .24, .05, .75, .48, .8);
+    k.box('lind-dark-brick', xx, 1.95, .01, .44, 3, .68);
+    k.box('lind-cut-stone', xx, 3.52, .08, .69, .24, .74);
+    for (let n = 0; n < 7; n++) k.box('lind-cut-stone', xx, .66 + n * .4, .37, .5, .065, .12);
+    curve(k, 'lind-pipe', [[xx, 4.1, .43], [xx + side * .5, 4.8, .42], [xx + side * .52, 6.2, .4], [xx + side * .26, 8.6, .23]], .075, 22);
+    for (const yy of [4.3, 6, 8.2]) k.box('iron', xx + side * .45, yy, .24, .28, .12, .35);
+  }
+  k.box('lind-wood', -1.3, 1.5, .53, .12, 2.8, .07);
+  for (const side of [-1, 1]) for (const yy of [.68, 1.61, 2.45]) {
+    k.box('iron', -1.3 + side * .65, yy, .55, .79, .075, .04);
+    for (const dx of [-.3, .3]) k.sphere('lind-pipe', -1.3 + side * .65 + dx, yy, .586, .035, .035, .02);
+  }
+  masonryArch(k, 'lind-cut-stone', -1.3, 2.29, .45, 1.6, .25);
+  for (const radius of [1.83, 1.95]) ring(k, 'lind-pipe', -1.3, 7.1, .38, radius, .04);
+  for (let n = 0; n < 24; n++) {
+    const a = tau * n / 24;
+    k.sphere('lind-cut-stone', -1.3 + Math.sin(a) * 1.84, 7.1 + Math.cos(a) * 1.84, .44, .065, .065, .04);
+  }
+  for (const side of [-1, 1]) {
+    const xx = -1.3 + side * 3.2;
+    k.box('lind-dark-brick', xx, 3, -.16, .7, 5.7, .33);
+    k.box('lind-cut-stone', xx, 5.95, -.08, 1.1, .32, .58);
+    k.sphere('lind-cut-stone', xx, 6.27, -.04, .47, .38, .38);
+    k.box('lind-cut-stone', xx, .38, -.02, 1.1, .32, .6);
+  }
+  for (let n = 0; n < 9; n++) {
+    const xx = -5.5 + n * 1.02;
+    k.box(n % 3 ? 'lind-brick' : 'lind-dark-brick', xx, 9.58, -.08, .9, .29, .45);
+    k.beam('lind-wood', [xx, 9.45, -.05], [xx, 9.93, .28], .11);
+  }
+  // Roof seams follow its broad copper curve; chimney caps are deliberately
+  // uneven and small, retaining the clock as the primary vertical landmark.
+  for (let n = 0; n < 8; n++) {
+    const zz = -8.5 + n * 1.05;
+    curve(k, 'lind-pipe', [[-6.2, 10.05, zz], [-4.5, 11.12, zz], [-1.3, 13.46, zz], [1.9, 11.12, zz], [3.6, 10.05, zz]], .025, 20);
+  }
+  for (const [xx, zz, hh] of [[-4.9, -7.2, 2.7], [1.8, -7.5, 1.8]]) {
+    k.cylinder('lind-pipe', xx, 11.8 + hh / 2, zz, .21, hh);
+    k.cylinder('lind-patina', xx, 11.8 + hh, zz, .38, .16);
+  }
   // Neighbour's wall closes the left side of the stairs and terrace. Arched
   // windows, weathered copper awnings and downpipes echo the inspected facade.
   k.box('lind-brick', -10, 5.5, 10, 8, 11, 26);
@@ -273,8 +446,48 @@ function lindblum(k: CityKit): CityLayout {
     k.box('lind-patina', -5.55, 4.15, z, 1.1, .15, 3.45, 0, -.14);
   }
   for (const z of [3, 11, 19]) {
-    k.cylinder('lind-pipe', -5.6, 5.8, z, .16, 11.6);
-    for (const y of [1, 4.2, 8.5]) k.cylinder('iron', -5.6, y, z, .21, .1);
+    const pipeX = z < 14 ? -6.25 : -5.6;
+    k.cylinder('lind-pipe', pipeX, 5.8, z, .16, 11.6);
+    for (const y of [1, 4.2, 8.5]) k.cylinder('iron', pipeX, y, z, .21, .1);
+  }
+  // Close theater frontage: real thickness at window heads, sills and brick
+  // piers. All new ground-level masonry ends at x=-6, the navigation boundary.
+  for (let n = 0; n < 7; n++) {
+    const zz = -.5 + n * 3.9;
+    k.box('lind-dark-brick', -6.13, 5.2, zz, .25, 10.4, .58);
+    for (let row = 0; row < 13; row++) {
+      k.box(row % 3 ? 'lind-cut-stone' : 'lind-brick', -6.015, .35 + row * .77, zz, .025, .13, .62);
+    }
+    k.box('lind-cut-stone', -6.2, .3, zz, .4, .6, .93);
+    k.box('lind-cut-stone', -6.07, 9.93, zz, .14, .34, .92);
+  }
+  for (let zz = 1.3; zz <= 21; zz += 3.9) {
+    masonryArch(k, 'lind-cut-stone', -5.96, 8.24, zz, .89, .15, Math.PI / 2, 11);
+    k.box('lind-cut-stone', -5.9, 5.08, zz, .22, .22, 1.9);
+    for (const dz of [-.52, .52]) {
+      k.beam('iron', [-5.8, .7, zz + dz], [-5.8, 2.85, zz + dz], .035);
+    }
+    for (const yy of [1.1, 2.05]) k.box('iron', -5.78, yy, zz, .04, .035, 1.12);
+    for (let seam = 0; seam < 5; seam++) k.box('lind-pipe', -5.54, 4.25, zz - 1.43 + seam * .715, 1.09, .025, .025, 0, -.14);
+    k.box('lind-patina', -6.05, 10.8, zz, .28, .23, 4.15);
+  }
+  // A narrow stone shelf and maintenance goods occupy the closed margin next
+  // to the entrance stairs. The wide walking stair itself stays completely free.
+  k.box('lind-dark-brick', -4.57, .75, 21.15, 2.84, 1.5, 3.8);
+  k.box('lind-road', -4.57, 1.5, 21.15, 2.84, .12, 3.8);
+  barrel(k, -4.35, 1.56, 22.1, .36, .9, 'lind-wood');
+  crate(k, -5.1, 1.56, 21.1, .73);
+  k.box('lind-wood', -5.55, 2.75, 20.1, .18, 2.1, 1.2);
+  k.box('lind-paper', -5.44, 2.75, 20.1, .025, 1.84, .97);
+  for (const yy of [2.2, 2.42, 3.25]) k.box('lind-dark-brick', -5.42, yy, 20.1, .02, .055, .64);
+  // A pictorial poster's oval and linework add a theater cue without fabricated
+  // game text, logos, or a new traversable destination.
+  k.sphere('banner', -5.4, 2.87, 20.1, .035, .28, .24);
+  for (let n = 0; n < 6; n++) {
+    const zz = -.9 + n * 2.25;
+    masonryArch(k, 'lind-cut-stone', 10.95, -6.9, zz, .95, .33, Math.PI / 2, 9);
+    k.box('lind-dark-brick', 10.8, -5.9, zz, .28, 3.6, .14);
+    k.box('lind-cut-stone', 11.05, -.45, zz, .7, .44, .7);
   }
   for (const [x, z] of [[9.2, -2.3], [11.1, 5], [8.3, 11.1]]) lampPost(k, x, z, 0, '#ffe1b4');
   // Dense lower city: roof/pipe silhouettes, kept below the terrace view.
@@ -282,6 +495,10 @@ function lindblum(k: CityKit): CityLayout {
     const x = 23 + (i % 4) * 8, z = -30 + Math.floor(i / 4) * 12, h = 14 + i % 5 * 3;
     k.house(x, z, 6.5, 8, h, { y: -23, wall: 'lind-brick', roof: 'lind-patina' });
     k.cylinder('lind-pipe', x + 2.7, -17 + h / 2, z - 2, .35, h + 7);
+    k.box('lind-dark-brick', x, -23 + h * .35, z + 4.05, 6.6, .28, .18);
+    k.box('lind-patina', x, -23 + h - .22, z + 4.25, 7.1, .24, .65);
+    for (const dx of [-1.8, 0, 1.8]) k.window(x + dx, -23 + h * .56, z + 4.07, .55, 1.5, 0, false);
+    if (i % 3 === 0) k.beam('lind-pipe', [x - 2.7, -18, z + 4.3], [x - 2.7, -23 + h, z + 4.3], .13);
   }
   // Receding, cooler roof masses supply the layered elevation seen behind the
   // Theater Avenue parapet, without joining another district to this route.
@@ -322,16 +539,16 @@ function lindblum(k: CityKit): CityLayout {
     sky: '#78a8bf', fog: '#c4d7d5', light: '#ffe6c4', ambient: .95, weather: 'none',
     landmarks: [
       { id: 'lindblum-steps', name: 'Theater District steps', note: 'A short descent into the warm masonry of Theater Avenue.', x: 0, z: 16.5 },
-      { id: 'lindblum-clock', name: 'Tantalus hideout', note: 'The great clock, paired door and green curved roof identify this facade.', x: -1.3, z: 4 },
+      { id: 'lindblum-clock', name: 'Tantalus hideout', note: 'A great clock watches over the paired timber doors and weathered green roof.', x: -1.3, z: 4 },
       { id: 'lindblum-overlook', name: 'The high parapet', note: 'Look down into the mechanical city and across toward a distant aircab.', x: 8.8, z: 4 },
     ],
   };
 }
 
-function pointedFace(k: CityKit, mat: string, x: number, y: number, z: number, w: number, h: number) {
+function pointedFace(k: CityKit, mat: string, x: number, y: number, z: number, w: number, h: number, yaw = 0) {
   const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h * .6);
   s.quadraticCurveTo(w * .42, h * .85, 0, h); s.quadraticCurveTo(-w * .42, h * .85, -w / 2, h * .6); s.closePath();
-  k.add(new THREE.ShapeGeometry(s, 22), mat, x, y, z);
+  k.add(new THREE.ShapeGeometry(s, 22), mat, x, y, z, 1, 1, 1, new THREE.Euler(0, yaw, 0));
 }
 
 function burmecia(k: CityKit): CityLayout {
@@ -346,6 +563,10 @@ function burmecia(k: CityKit): CityLayout {
   k.material('burm-trim', 'trim', '#9aafab', { roughness: .65 });
   k.material('burm-dark', 'dark', '#1b3439', { roughness: .6 });
   k.material('burm-puddle', 'burm-wet', '#334a52', { map: null, normalMap: null, roughnessMap: null, bumpMap: null, metalness: .5, roughness: .12, transparent: true, opacity: .66 });
+  k.material('burm-scar', 'stone', '#506d72', { roughness: .89 });
+  k.material('burm-lichen', 'plaster', '#647e6b', { roughness: .96 });
+  k.material('burm-broken', 'stone', '#94a49b', { roughness: .93 });
+  k.material('burm-wood', 'timber', '#4a5752', { roughness: .93 });
   const walkable: Rect[] = [
     { minX: -3.4, maxX: 3.4, minZ: 6, maxZ: 19 },
     { minX: -4, maxX: 9, minZ: -5, maxZ: 6 },
@@ -361,6 +582,13 @@ function burmecia(k: CityKit): CityLayout {
     k.beam('burm-wall', [x, -.15, -4.8], [x, 3.05, -13], .7, .65);
   }
   k.box('burm-plaster', 2.5, 6, -14, 24, 12, 2);
+  // Ragged upper courses and blue fragments break the straight blockout edge.
+  // This is the already ruined, rain-soaked entry court, not the throne area.
+  for (let n = 0; n < 17; n++) {
+    const xx = -8.6 + n * 1.33, hh = .24 + n % 4 * .36;
+    k.box(n % 3 ? 'burm-broken' : 'burm-blue', xx, 11.9 + hh / 2, -13.8, 1.25, hh, 1.2, n % 2 * .17, (n % 3 - 1) * .12);
+    if (n % 3 === 1) k.add(new THREE.DodecahedronGeometry(.65, 0), 'burm-broken', xx - .35, 12.3 + hh, -13.6, 1, .7, .8);
+  }
   pointedFace(k, 'burm-dark', 6, 3.2, -12.96, 2.4, 3.9);
   k.door(6, 3.2, -12.93, 1.8, 3);
   curve(k, 'burm-blue', [[4.8, 3.2, -12.8], [4.75, 5.8, -12.8], [6, 7.1, -12.8], [7.25, 5.8, -12.8], [7.2, 3.2, -12.8]], .14);
@@ -374,6 +602,20 @@ function burmecia(k: CityKit): CityLayout {
   for (let i = 0; i < 7; i++) {
     const a = i * tau / 7;
     k.cone('burm-trim', -3.15 + Math.cos(a) * .75, 7.5, -9.2 + Math.sin(a) * .75, .28, .8);
+  }
+  for (const side of [-1, 1]) {
+    curve(k, 'burm-blue', [[-3.15 + side * .43, .6, -9.2], [-3.15 + side * .75, 3.1, -9.2], [-3.15 + side * .36, 6.1, -9.2], [-3.15, 7.15, -9.2]], .09);
+    curve(k, 'burm-trim', [[.25 + side * 2.9, .3, -12.5], [.25 + side * 3.13, 4.2, -12.55], [.25 + side * 2.3, 7.7, -12.6], [.25, 9.15, -12.6]], .14);
+  }
+  // Weathered masonry infill below the blind arch has staggered blocks and
+  // broken ends, with a half-fallen lintel lying beyond the walking court.
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 6; col++) {
+    k.box((row + col) % 3 ? 'burm-wall' : 'burm-broken', -1.8 + col * .78 + row % 2 * .12, .31 + row * .61, -12.42, .7, .53, .15, 0, (col % 3 - 1) * .025);
+  }
+  k.box('burm-blue', -.45, .8, -7.8, 5.2, .68, 1.15, -.17, .16);
+  for (let n = 0; n < 8; n++) {
+    const xx = -3.35 + n * .74;
+    k.add(new THREE.DodecahedronGeometry(.58, 0), n % 3 ? 'burm-broken' : 'burm-blue', xx, .34 + n % 2 * .18, -6.25 - n % 3 * .5, 1, .7, .8, new THREE.Euler(.3, n, .2));
   }
   // Left facade: a bowed organic mass, twin dark windows with twisted balcony
   // rails and branching relief. It reads as Burmecia rather than a cathedral.
@@ -422,9 +664,51 @@ function burmecia(k: CityKit): CityLayout {
       }
     }
     k.sphere('burm-blue', side * 6.8, 8.2, 13, 4, 2.8, 7.8);
-    for (const z of [9, 15.5]) k.window(side * 3.36, 2.2, z, .8, 2.4, side < 0 ? Math.PI / 2 : -Math.PI / 2, false);
+    for (const z of [9, 15.5]) {
+      // Tall, pinched organic recesses replace the generic shop windows. Their
+      // relief is kept outside the ±3.4 walking envelope, even at eye height.
+      const yaw = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      pointedFace(k, 'burm-dark', side * 3.445, 1.55, z, 1.15, 3.6, yaw);
+      for (const edge of [-1, 1]) {
+        curve(k, 'burm-blue', [[side * 3.46, 1.5, z + edge * .64], [side * 3.46, 3.9, z + edge * .62], [side * 3.46, 4.85, z + edge * .25], [side * 3.46, 5.22, z]], .055, 20);
+        curve(k, 'burm-trim', [[side * 3.47, 1.5, z + edge * .79], [side * 3.47, 3.1, z + edge * .82], [side * 3.47, 4.1, z + edge * .72]], .04, 18);
+      }
+      k.box('burm-trim', side * 3.51, 1.5, z, .17, .14, 1.41);
+      k.beam('burm-blue', [side * 3.43, 1.63, z - .24], [side * 3.43, 4.44, z + .1], .035);
+      k.beam('burm-blue', [side * 3.43, 2.84, z - .51], [side * 3.43, 2.91, z + .49], .035);
+      // Short broken segments and offset spandrel beads avoid perfect repeats.
+      curve(k, 'burm-blue', [[side * 3.48, 5.51, z - .38], [side * 3.48, 5.8, z], [side * 3.48, 5.52, z + .29]], .065, 12);
+      k.sphere('burm-broken', side * 3.53, 5.35, z, .06, .13, .13);
+    }
+    for (let n = 0; n < 11; n++) {
+      const zz = 6.7 + n * 1.16, yy = 2.1 + n % 4 * 1.13;
+      // Deliberately discontinuous thin cracks and lichen streaks cling to the
+      // bulging base; no new collision props are scattered onto the street.
+      curve(k, n % 3 ? 'burm-scar' : 'burm-lichen', [[side * 3.5, yy, zz], [side * 3.5, yy - .3, zz + .16], [side * 3.5, yy - .68, zz + .11], [side * 3.5, yy - .84, zz + .29]], .017 + n % 3 * .008, 9);
+    }
+    for (let n = 0; n < 9; n++) {
+      const zz = 6.3 + n * 1.5;
+      k.box(n % 3 ? 'burm-scar' : 'burm-wall', side * 3.65, .23 + n % 2 * .04, zz, .35, .43, 1.27, 0, side * .035);
+    }
+    // Broken urn shards lie in the facade margin, not the clear street floor.
+    for (let n = 0; n < 4; n++) k.add(new THREE.DodecahedronGeometry(.2, 0), 'burm-blue', side * (3.88 + n % 2 * .21), .12, 17.9 + n * .22, .75, .6, 1);
   }
   k.box('burm-plaster', 10.6, 4.8, .4, 3.2, 9.6, 11.4);
+  // The right court edge now has its own worn organic wall rhythm and deep
+  // curved recesses; these face inward but end outside x=9.
+  for (const z of [-3.4, .35, 4.1]) {
+    pointedFace(k, 'burm-dark', 9.015, .4, z, 1.65, 5.7, -Math.PI / 2);
+    for (const edge of [-1, 1]) {
+      curve(k, 'burm-blue', [[9.12, .05, z + edge * 1], [9.1, 2.6, z + edge * 1.12], [9.1, 4.8, z + edge * .78], [9.1, 6.4, z]], .095, 20);
+      curve(k, 'burm-trim', [[9.18, .14, z + edge * 1.34], [9.18, 2.3, z + edge * 1.3], [9.18, 4.3, z + edge * 1]], .06, 18);
+    }
+    k.sphere('burm-blue', 9.2, 7.6, z, .25, 1.1, 1.42);
+    for (let n = 0; n < 5; n++) k.box('burm-broken', 9.13, .33 + n * .48, z, .15, .37, 1.43 - n * .12, 0, (n % 2 ? 1 : -1) * .04);
+  }
+  for (let n = 0; n < 10; n++) {
+    const zz = -4.4 + n * 1.08;
+    k.add(new THREE.DodecahedronGeometry(.52, 0), n % 2 ? 'burm-blue' : 'burm-broken', 9.64 + n % 3 * .21, .3, zz, .8, .64, 1.1);
+  }
   k.box('burm-wall', 0, .4, 19.2, 6.8, .8, .4);
   // Continuous rubble against the left court edge explains its collision line.
   for (let i = 0; i < 34; i++) {
@@ -443,11 +727,26 @@ function burmecia(k: CityKit): CityLayout {
   }
   k.sphere('iron', -4.83, .7, 5.3, .11, .11, .07);
   for (const z of [4.2, 5.1]) k.beam('timber', [-6, .7, z], [-4.45, .12, z + .38], .09);
+  // Split axle, iron straps and exposed end grain make the nearby cart read
+  // as an abandoned object instead of a few disconnected rectangular boards.
+  k.beam('burm-wood', [-6.3, .65, 4.1], [-4.45, .65, 4.9], .14);
+  for (let n = 0; n < 5; n++) k.box('burm-wood', -5.53, .88 + n % 2 * .045, 3.91 + n * .37, 1.5, .085, .29, .12, .2);
+  for (const xx of [-6.13, -5.09]) k.box('iron', xx, .91, 4.72, .055, .045, 1.77, .12, .2);
+  curve(k, 'iron', [[-6.3, .4, 4.4], [-6.5, .66, 4.54], [-6.45, .8, 4.83]], .035, 9);
   for (let i = 0; i < 9; i++) k.box(i % 2 ? 'burm-wall' : 'burm-blue', -4.55 - i % 3 * .5, .17 + i % 2 * .18, 3.6 + Math.floor(i / 3) * .72, .56, .34, .54, i * .43, .12);
   for (let i = 0; i < 10; i++) {
     const x = -12 + i * .7;
     curve(k, 'foliage', [[x, 12, -.5], [x + .3, 10.5, .2], [x -.1, 9.4, .35]], .032, 10);
     for (let n = 0; n < 4; n++) k.sphere('foliage', x + (n % 2 ? .18 : -.18), 11.8 - n * .6, .32, .2, .12, .08);
+  }
+  // Compressed receding roof lobes and broken finials, deliberately in cool
+  // low contrast. They add a city beyond the ruin without inventing a route.
+  for (let n = 0; n < 7; n++) {
+    const xx = -17 + n * 5.2, zz = -22 - n % 3 * 4, hh = 10 + n % 4 * 1.8;
+    k.box('burm-scar', xx, hh / 2, zz, 5.4, hh, 7);
+    k.sphere('burm-blue', xx, hh, zz, 3.3, 2.1 + n % 2, 4.2);
+    curve(k, 'burm-wall', [[xx - 2.5, hh - 1, zz + 3.1], [xx - 1.8, hh + 1.7, zz + 3.2], [xx, hh + 2.8, zz + 3.2], [xx + 2.2, hh, zz + 3.2]], .13, 18);
+    if (n % 2 === 0) k.cone('burm-broken', xx - .8, hh + 3, zz, .4, 2.2);
   }
   // Thin, irregular puddle silhouettes keep the cobbles visible and avoid the
   // pale rectangular planes of the first blockout. Their surface has no height.
@@ -465,9 +764,9 @@ function burmecia(k: CityKit): CityLayout {
     spawn: { x: 0, z: 16.4, yaw: 0, pitch: .02 }, walkable, heightAt,
     sky: '#46565e', fog: '#7b8c8b', light: '#bfced0', ambient: .72, weather: 'rain', water: true,
     landmarks: [
-      { id: 'burmecia-entry', name: 'The city of rain', note: 'The first-visit street is already damaged, under a continuous blue-gray wash of rain.', x: 0, z: 12 },
+      { id: 'burmecia-entry', name: 'The city of rain', note: 'Rain gathers beneath blue ornament, broken windows and the bowed walls of the silent street.', x: 0, z: 12 },
       { id: 'burmecia-court', name: 'The ruined stair court', note: 'Twisting balcony rails, patterned walls and fallen ornament frame a clear route.', x: .5, z: .2 },
-      { id: 'burmecia-stairs', name: 'The right-hand stair', note: 'The short stair reaches a closed door; the throne courtyard lies beyond other game areas.', x: 6, z: -10.5 },
+      { id: 'burmecia-stairs', name: 'The right-hand stair', note: 'Climb beside the fallen masonry to the closed door, then look back over the ruined court.', x: 6, z: -10.5 },
     ],
   };
 }
@@ -484,6 +783,10 @@ function treno(k: CityKit): CityLayout {
   k.material('treno-canvas', 'plaster', '#6c283c', { roughness: 1 });
   k.material('treno-wood', 'timber', '#685344', { roughness: .92 });
   k.material('treno-bronze', 'brass', '#857348', { metalness: .73, roughness: .4 });
+  k.material('treno-dark-stone', 'stone', '#626d70', { roughness: .9 });
+  k.material('treno-cut-stone', 'trim', '#b5aa93', { roughness: .82 });
+  k.material('treno-shutter', 'timber', '#35494c', { roughness: .87 });
+  k.material('treno-stall-cloth', 'plaster', '#a18a5e', { roughness: 1 });
   const widths = [4.8, 6.25, 7.1, 7.1, 7.1, 6.25, 4.8];
   const walkable: Rect[] = widths.map((w, i) => ({ minX: -w, maxX: w, minZ: -1 + i * 2, maxZ: 1 + i * 2 }));
   walkable.push({ minX: 7.1, maxX: 11, minZ: 3, maxZ: 5 });
@@ -504,6 +807,21 @@ function treno(k: CityKit): CityLayout {
     const a = i * tau / 16;
     k.beam('trim', [Math.sin(a) * 2.55, .012, 6 + Math.cos(a) * 2.55], [Math.sin(a) * 4.05, .012, 6 + Math.cos(a) * 4.05], .027);
   }
+  // Flush inlaid fans enrich the open circular terrace without placing a
+  // fountain or other obstacle where the navigation map promises clear floor.
+  for (let n = 0; n < 40; n++) {
+    const a = n * tau / 40;
+    k.box(n % 3 ? 'treno-dark-stone' : 'treno-cut-stone', Math.sin(a) * 4.7, .008, 6 + Math.cos(a) * 4.7, .28, .018, .44, a);
+  }
+  for (const [a, b, c, d] of perimeter(walkable)) {
+    const length = Math.hypot(c - a, d - b);
+    // Carved rosettes occupy the parapet itself, below its handrail.
+    if (length < .7) continue;
+    const mx = (a + c) / 2, mz = (b + d) / 2, yy = heightAt(mx, mz);
+    const yaw = Math.abs(c - a) > Math.abs(d - b) ? 0 : Math.PI / 2;
+    ring(k, 'treno-bronze', mx, yy + .66, mz, .16, .02, 0, yaw);
+    k.sphere('treno-cut-stone', mx, yy + .66, mz, .075, .075, .075);
+  }
   for (const [x, z] of [[-7.4, 3.5], [-5.1, 11.8], [6.55, 10.8], [15.3, 2]]) lampPost(k, x, z, heightAt(x, z), '#ffd08b');
   // Red-roofed rounded tower and narrow raised stone bridge frame the upper
   // city, rather than a large invented glass-domed palace.
@@ -520,6 +838,71 @@ function treno(k: CityKit): CityLayout {
   k.cylinder('treno-stone', 6.5, 4.1, -11.5, 4.2, 15, 3.6);
   k.sphere('treno-roof', 6.5, 11.3, -11.5, 4.7, 2.6, 4.7);
   for (const x of [4.8, 7.9]) k.window(x, 4.9, -7.62, .62, 3.4);
+  // Closely spaced stone courses, narrow ironwork and shaped eaves carry the
+  // upper city's refinement. Darker lower bands keep the waterline grounded.
+  for (let n = 0; n < 14; n++) {
+    const yy = -1.8 + n * .74, rr = 3.32 - Math.max(yy, 0) * .032;
+    for (let segment = 0; segment < 16; segment++) {
+      if ((n + segment) % 5 === 0) continue;
+      const a = (segment + n % 2 * .5) * tau / 16;
+      k.box(n % 3 ? 'treno-stone' : 'treno-dark-stone', -7.8 + Math.sin(a) * rr, yy, -8.7 + Math.cos(a) * rr, .74, .055, .07, a);
+    }
+  }
+  for (const yy of [3.5, 7.5]) {
+    const zz = yy > 5 ? -5.59 : -5.4;
+    for (const dx of [-.23, 0, .23]) k.box('iron', -7.8 + dx, yy + 1.05, zz, .025, 1.9, .04);
+    for (const y2 of [.58, 1.25]) k.box('treno-bronze', -7.8, yy + y2, zz + .035, .61, .035, .035);
+  }
+  for (let n = 0; n < 18; n++) {
+    const a = n * tau / 18;
+    k.beam('treno-cut-stone', [-7.8 + Math.sin(a) * 2.8, 10.2, -8.7 + Math.cos(a) * 2.8], [-7.8 + Math.sin(a) * 3.45, 10.83, -8.7 + Math.cos(a) * 3.45], .13);
+    k.sphere('treno-bronze', -7.8 + Math.sin(a) * 3.48, 10.96, -8.7 + Math.cos(a) * 3.48, .1, .14, .1);
+  }
+  for (let n = 0; n < 7; n++) k.cylinder('treno-roof', -7.8, 11.3 + n * .52, -8.7, 3.45 - n * .35, .055);
+  masonryArch(k, 'treno-cut-stone', -1.5, -2.27, -6.32, 3.3, .3, 0, 17);
+  for (const xx of [-5.65, 2.67]) {
+    k.box('treno-dark-stone', xx, -2.1, -7.35, .64, 6.3, 3.1);
+    k.box('treno-cut-stone', xx, .76, -7.35, 1.15, .3, 3.1);
+  }
+  // Authored adjacent frontages enclose the otherwise exposed terrace sides.
+  // The details follow Treno's thick curved masonry, small warm arched windows
+  // and maroon roofs; they are not labelled as unseen canonical interiors.
+  const terraceHouse = (x: number, z: number, w: number, d: number, h: number, yaw: number) => {
+    const p = (lx: number, ly: number, lz: number): Point => [x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, ly, z - Math.sin(yaw) * lx + Math.cos(yaw) * lz];
+    k.box('treno-stone', x, h / 2 - 2.7, z, w, h + 5.4, d, yaw);
+    bowedRoof(k, 'treno-roof', x, h, z, w + .7, w * .32, d + .8, yaw);
+    for (const yy of [-1, .4, 4.2, h - .25]) k.box(yy < 0 ? 'treno-dark-stone' : 'treno-cut-stone', ...p(0, yy, d / 2 + .045), w + .12, .16, .13, yaw);
+    for (const lx of [-w * .3, 0, w * .3]) {
+      for (const yy of [1.1, 5]) {
+        k.window(...p(lx, yy, d / 2 + .055), .75, 2.2, yaw);
+        masonryArch(k, 'treno-cut-stone', ...p(lx, yy + 1.73, d / 2 + .14), .49, .16, yaw, 9);
+        for (const dx of [-.21, 0, .21]) k.beam('iron', p(lx + dx, yy + .12, d / 2 + .2), p(lx + dx, yy + 1.76, d / 2 + .2), .022);
+        for (const side of [-1, 1]) {
+          k.box('treno-shutter', ...p(lx + side * .6, yy + .94, d / 2 + .09), .3, 1.9, .12, yaw + side * .08);
+          for (let n = 0; n < 6; n++) k.box('treno-wood', ...p(lx + side * .6, yy + .18 + n * .3, d / 2 + .17), .3, .035, .035, yaw);
+        }
+        k.box('treno-cut-stone', ...p(lx, yy - .09, d / 2 + .17), 1.1, .19, .31, yaw);
+      }
+      for (const yy of [.8, 3.8, 7.8]) k.box('treno-dark-stone', ...p(lx + w * .13, yy, d / 2 + .018), .43, .22, .035, yaw);
+    }
+    for (const side of [-1, 1]) {
+      k.box('treno-cut-stone', ...p(side * (w / 2 - .15), h / 2, d / 2 + .055), .3, h, .18, yaw);
+      for (let n = 0; n < 7; n++) k.box('treno-dark-stone', ...p(side * (w / 2 - .15), .7 + n * 1.15, d / 2 + .16), .39, .13, .06, yaw);
+    }
+    const chimney = p(w * .22, h + 1.4, -d / 2 + .9);
+    k.box('treno-dark-stone', ...chimney, .9, 2.7, .9, yaw);
+    k.box('treno-cut-stone', chimney[0], chimney[1] + 1.37, chimney[2], 1.15, .16, 1.15, yaw);
+  };
+  terraceHouse(-11.3, 5.3, 12.5, 6, 9.6, Math.PI / 2);
+  terraceHouse(19.2, 11.7, 7.2, 6.2, 10.5, -Math.PI / 2);
+  // Narrow wrought balcony on the left frontage stays beyond the terrace.
+  k.box('treno-cut-stone', -7.98, 4.53, 4.9, .6, .2, 4.2);
+  for (let n = 0; n < 10; n++) {
+    const zz = 3 + n * .42;
+    curve(k, 'iron', [[-7.71, 4.62, zz], [-7.63, 5.12, zz + .08], [-7.7, 5.55, zz]], .022, 12);
+    if (n % 2 === 0) ring(k, 'treno-bronze', -7.67, 5.13, zz + .2, .17, .018, 0, Math.PI / 2);
+  }
+  k.beam('iron', [-7.7, 5.57, 2.9], [-7.7, 5.57, 7.1], .045);
   // The lower docks are a layered view from the parapet. Planks, piers and
   // modest cloth stalls visibly contrast with the upper masonry and gold lamps.
   k.water(8, -6.3, -1, 100, 105, '#142b43');
@@ -531,15 +914,50 @@ function treno(k: CityKit): CityLayout {
     k.cylinder('treno-wood', x, -5.6, z, .16, 3.5, .13);
     k.cylinder('iron', x, -4.1, z, .19, .09);
   }
+  for (const zz of [-7.4, -2.1, 3.1]) {
+    k.beam('treno-wood', [16.5, -4.84, zz], [25.55, -4.84, zz], .22);
+    k.beam('treno-wood', [16.8, -5.82, zz], [20.5, -4.7, zz], .16);
+    k.beam('treno-wood', [25.2, -5.82, zz], [21.7, -4.7, zz], .16);
+  }
+  // Uneven plank ends, pegheads and sagging mooring ropes establish human
+  // scale at the dock. This lower stage remains a view, not a hidden walkway.
+  for (let n = 0; n < 22; n++) for (const zz of [-7.5, 2.8]) {
+    k.cylinder('iron', 16.5 + n * .43, -4.384 + (n % 3 - 1) * .025, zz, .025, .018);
+  }
+  for (const zz of [-8.3, 3.4]) {
+    curve(k, 'treno-stall-cloth', [[16.8, -3.93, zz], [18.9, -4.23, zz], [21, -3.93, zz], [23.1, -4.23, zz], [25.2, -3.93, zz]], .035, 24);
+    for (let n = 0; n < 4; n++) ring(k, 'treno-stall-cloth', 25.2, -4.12 + n * .06, zz, .2, .025, Math.PI / 2);
+  }
   k.box('treno-wood', 21.7, -3.6, -7.4, 6.4, 1.6, 1.4);
   for (const x of [18.4, 25]) k.cylinder('treno-wood', x, -2.8, -5.9, .08, 3.4);
   for (let stripe = 0; stripe < 10; stripe++) k.box(stripe % 4 === 0 ? 'gold' : 'treno-canvas', 18.6 + stripe * .65, -1.6, -7, .66, .07, 3.6, 0, -.05);
   k.box('treno-canvas', 21.6, -1.85, -5.18, 6.8, .5, .05);
+  for (let n = 0; n < 18; n++) {
+    k.box('treno-wood', 18.62 + n * .35, -3.58, -6.675, .3, 1.5, .07);
+    k.sphere('iron', 18.62 + n * .35, -3.08, -6.623, .028, .028, .02);
+  }
+  for (const xx of [18.4, 25]) {
+    k.beam('treno-wood', [xx, -3, -5.9], [xx, -1.65, -7.7], .075);
+    curve(k, 'treno-stall-cloth', [[xx, -1.55, -5.9], [xx + .4, -3.1, -5.1], [xx + .65, -4.4, -4.8]], .022, 12);
+  }
+  for (let n = 0; n < 8; n++) {
+    const xx = 19 + n * .73;
+    k.box('treno-stall-cloth', xx, -2.7, -7.1, .48, .09, .72, (n % 3 - 1) * .05);
+    for (let fruit = 0; fruit < 3; fruit++) k.sphere(n % 2 ? 'redRoof' : 'treno-stall-cloth', xx - .15 + fruit * .15, -2.58, -6.98 + fruit % 2 * .2, .095, .075, .09);
+  }
   for (let i = 0; i < 9; i++) {
     crate(k, 18.2 + i % 3 * .8, -4.38, -2.3 + Math.floor(i / 3) * .85, .64);
     if (i < 5) pot(k, 19 + i * 1.05, -2.75, -6.8, .29, false);
   }
   k.lantern(18.6, -2.4, -5.7, '#e9a561'); k.lantern(24.7, -2.4, -5.7, '#e9a561');
+  barrel(k, 24.3, -4.38, 1.3, .4, 1.02, 'treno-wood');
+  barrel(k, 23.3, -4.38, 2.1, .3, .73, 'treno-wood');
+  // Moored shallow hull and rolled cloth are original supporting dock props;
+  // no controllable boat or route across the dark water is implied.
+  k.sphere('treno-wood', 29, -5.96, 1.1, 1.3, .37, 3.7);
+  k.sphere('dark', 29, -5.74, 1.1, 1.12, .13, 3.3);
+  for (const zz of [-.6, .65, 1.9]) k.box('treno-wood', 29, -5.62, zz, 2.1, .09, .25);
+  curve(k, 'treno-stall-cloth', [[25.2, -4.16, 3.4], [27.2, -5.25, 3.7], [29, -5.6, 3.8]], .025, 12);
   // A ladder below the landing is visible context, not an interactive descent.
   for (const z of [4.4, 5.3]) k.beam('treno-wood', [15.3, -1.5, z], [15.65, -4.4, z], .07);
   for (let i = 0; i < 9; i++) k.beam('treno-wood', [15.3 + i * .04, -1.6 - i * .32, 4.4], [15.3 + i * .04, -1.6 - i * .32, 5.3], .06);
@@ -547,6 +965,17 @@ function treno(k: CityKit): CityLayout {
   for (let i = 0; i < 7; i++) {
     const x = -28 + i * 8, z = -26 - i % 3 * 4, h = 9 + i % 4 * 3;
     k.house(x, z, 6.5, 8, h, { y: -3, wall: 'treno-stone', roof: 'treno-roof' });
+    for (const dx of [-1.9, 1.8]) k.window(x + dx, h - 5, z + 4.05, .55, 1.8);
+    k.box('treno-cut-stone', x, h - 3.2, z + 4.05, 6.7, .2, .18);
+    k.box('treno-dark-stone', x + 2, h - .2, z - 1.7, .8, 2.2, .8);
+  }
+  for (let n = 0; n < 6; n++) {
+    const xx = 27 + n % 3 * 6.5, zz = -14 - Math.floor(n / 3) * 8.5, hh = 5.5 + n % 3 * 1.5;
+    k.box('treno-dark-stone', xx, -5 + hh / 2, zz, 5.8, hh, 6.8);
+    bowedRoof(k, 'treno-roof', xx, -5 + hh, zz, 6.7, 2.4, 7.4, (n % 3 - 1) * .07);
+    k.window(xx - 1.2, -3, zz + 3.44, .57, 1.3);
+    k.window(xx + 1.2, -3, zz + 3.44, .57, 1.3);
+    k.box('treno-wood', xx, -3.2, zz + 3.65, 5.9, .14, .47);
   }
   return {
     spawn: { x: 0, z: 10.8, yaw: -.3, pitch: .015 }, walkable, heightAt,
@@ -554,7 +983,7 @@ function treno(k: CityKit): CityLayout {
     landmarks: [
       { id: 'treno-circle', name: 'The upper terrace', note: 'Circular paving and ornate lamps above a city of dark blue water.', x: 0, z: 6 },
       { id: 'treno-tower', name: 'The tower walkway', note: 'A compact red-roofed stone tower frames the upper skyline.', x: -3, z: 1 },
-      { id: 'treno-docks', name: 'The dock overlook', note: 'Rough planks and cloth stalls sit below the stone terrace; the ladder descent is outside this walk.', x: 13.2, z: 5 },
+      { id: 'treno-docks', name: 'The dock overlook', note: 'Look down over rough planks, hanging cloth and moored boats. The walk ends at this upper landing.', x: 13.2, z: 5 },
     ],
   };
 }

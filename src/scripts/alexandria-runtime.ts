@@ -46,6 +46,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   const location = dialog.querySelector<HTMLElement>('[data-alexandria-location]')!;
   const note = dialog.querySelector<HTMLElement>('[data-alexandria-note]')!;
   let position = { x: world.spawn.x, z: world.spawn.z };
+  let eyeHeight = (world.heightAt?.(position.x,position.z) ?? 0) + 1.7;
   let yaw = world.spawn.yaw;
   let pitch = world.spawn.pitch ?? .04;
   let drag: { id: number; x: number; y: number } | null = null;
@@ -130,7 +131,11 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
       dialog.dataset.state = 'ready';
     }
     const ease = 1 - Math.pow(1 - intro, 3);
-    camera.position.set(position.x, (world.heightAt?.(position.x,position.z) ?? 0) + 1.7 + (1 - ease) * .7, position.z);
+    const floorEye = (world.heightAt?.(position.x,position.z) ?? 0) + 1.7;
+    // Follow real stair heights without snapping the view at each riser. No
+    // artificial head-bob; reduced-motion users retain direct positioning.
+    eyeHeight = reduced.matches ? floorEye : THREE.MathUtils.lerp(eyeHeight,floorEye,1-Math.exp(-dt*18));
+    camera.position.set(position.x, eyeHeight + (1 - ease) * .7, position.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     const fov = 64 + (1 - ease) * 12;
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -154,6 +159,7 @@ export async function createAlexandriaExperience(dialog: HTMLDialogElement, view
   function reset() {
     clearInput();
     position = { x: world.spawn.x, z: world.spawn.z };
+    eyeHeight = (world.heightAt?.(position.x,position.z) ?? 0) + 1.7;
     yaw = world.spawn.yaw;
     pitch = world.spawn.pitch ?? .04;
     intro = 1;
