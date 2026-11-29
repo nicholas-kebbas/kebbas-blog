@@ -11,8 +11,8 @@ const TAU = Math.PI * 2;
 function curve(k: CityKit, mat: string, points: P[], radius: number, steps = 24) {
   k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), steps, radius, 6, false), mat, 0, 0, 0);
 }
-function ring(k: CityKit, mat: string, x: number, y: number, z: number, r: number, thickness: number, horizontal = true) {
-  k.add(new THREE.TorusGeometry(r, thickness, 6, 48), mat, x, y, z, 1, 1, 1, new THREE.Euler(horizontal ? Math.PI / 2 : 0, 0, 0));
+function ring(k: CityKit, mat: string, x: number, y: number, z: number, r: number, thickness: number, horizontal = true, yaw = 0) {
+  k.add(new THREE.TorusGeometry(r, thickness, 6, 48), mat, x, y, z, 1, 1, 1, new THREE.Euler(horizontal ? Math.PI / 2 : 0, yaw, 0));
 }
 function floor(k: CityKit, r: Rect, mat: string, thickness = .65) {
   k.box(mat, (r.minX + r.maxX) / 2, -thickness / 2, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, thickness, r.maxZ - r.minZ);
@@ -142,6 +142,18 @@ function luca(k: CityKit): CityLayout {
     k.material(`luca-flame-${i}`, 'windowDim', flames[i], { emissive: new THREE.Color(flames[i]), emissiveIntensity: 1.5, roughness: .5 });
     for (let j = 0; j < 3; j++) k.add(new THREE.ConeGeometry(.6 - j * .12, 2.3 - j * .35, 7), `luca-flame-${i}`, ex + (j - 1) * .38, 8.6 + j * .24, ez + Math.sin(j) * .25, 1, 1, 1, new THREE.Euler(0, j, (j - 1) * .12));
   }
+  // Recessed stadium bays and stepped fascia give the large bowl a sense of
+  // construction; the water globe and radial arms remain the dominant cues.
+  for(let i=0;i<36;i++) {
+    const a=i/36*TAU, sx=Math.sin(a), sz=Math.cos(a);
+    k.box('luca-turquoise',sx*16.26,4.9,cz+sz*16.26,1.15,1.8,.1,a);
+    for(const da of [-.043,.043]) {
+      const b=a+da;
+      column(k,Math.sin(b)*16.4,cz+Math.cos(b)*16.4,2.1,'luca-ivory',3.8,.09);
+    }
+    k.box('luca-gilt',sx*16.38,6.12,cz+sz*16.38,1.4,.12,.16,a);
+  }
+  for(const y of [7.1,7.45,7.8])ring(k,'luca-ivory',0,y,cz,15.6-(y-7.1)*.5,.09);
   // The suspended globe and its plinth remain distinct from the waterfront.
   k.cylinder('luca-gilt', 0, 17.3, cz, 1, 1, .7);
   k.sphere('luca-dome', 0, 18.5, cz, 1.1);
@@ -154,11 +166,21 @@ function luca(k: CityKit): CityLayout {
       const a = j / 8 * TAU;
       k.window(x + Math.sin(a) * 4.84, 2.2, 6 + Math.cos(a) * 4.84, .8, 1.8, a, false);
     }
+    // Gilt-edged circular pavilions use repeated pilasters, shell-like roof
+    // ridges and shallow turquoise panels instead of flat cylindrical walls.
+    for(let j=0;j<12;j++) {
+      const a=j/12*TAU,sx=Math.sin(a),sz=Math.cos(a);
+      column(k,x+sx*4.91,6+sz*4.91,5.7,'luca-ivory',0,.13);
+      k.box('luca-gilt',x+sx*4.95,1,6+sz*4.95,1.15,.12,.12,a);
+      curve(k,'luca-gilt',[[x+sx*5.02,6.2,6+sz*5.02],[x+sx*3.9,7.7,6+sz*3.9],[x+sx*.2,8.68,6+sz*.2]],.065,14);
+    }
+    ring(k,'luca-ivory',x,5.8,6,4.98,.14);
     pennant(k, side * 10.8, 0, -7, side < 0 ? 'luca-blue' : 'luca-sail', side);
     for (const z of [14.5, 20.5]) {
-      k.cylinder('timber', side * 20.4, -.2, z, .22, 2.2);
-      ring(k, 'brass', side * 20.4, .65, z, .24, .05);
+      k.cylinder('timber', side * 21.45, -.2, z, .22, 2.2);
+      ring(k, 'brass', side * 21.45, .65, z, .24, .05);
     }
+    k.box('luca-ivory',side*22.5,-1.6,17.5,3.8,3.2,7.5);
     crate(k, side * 22.5, 14.5, 1.3);
     const boatX = side * 30, boatZ = 22;
     k.sphere('timber', boatX, -1.5, boatZ, 2, .65, 5);
@@ -167,6 +189,30 @@ function luca(k: CityKit): CityLayout {
     const sail = new THREE.Shape(); sail.moveTo(0, 0); sail.quadraticCurveTo(3, 3.4, .2, 7); sail.lineTo(0, 0);
     k.add(new THREE.ShapeGeometry(sail, 16), 'luca-sail', boatX, -.5, boatZ, side, 1, 1, new THREE.Euler(0, -.4, 0));
     curve(k, 'brass', [[boatX, 7.4, boatZ], [boatX + side * 2, 2, boatZ + 2], [boatX, -.7, boatZ + 3]], .025);
+    for(const railSide of [-1,1]) {
+      curve(k,'luca-gilt',[[boatX,-.85,boatZ-4.4],[boatX+railSide*1.75,-.85,boatZ-2.7],[boatX+railSide*1.75,-.85,boatZ+2.7],[boatX,-.85,boatZ+4.4]],.06,18);
+      curve(k,'brass',[[boatX,7.6,boatZ],[boatX+railSide*1.6,-.8,boatZ-3.2]],.022,10);
+    }
+    for(let j=-2;j<=2;j++)k.box('timber',boatX,-.86,boatZ+j*1.15,2.4,.08,.2);
+    // Portside benches, planters and stacked rope coils sit beyond the route.
+    const benchX=side*8.2;
+    k.box('luca-ivory',benchX,-1.6,24.5,2.9,3.2,3.4);
+    k.box('luca-ivory',benchX,.5,24.5,1,.16,2.9);
+    for(const z of [23.4,25.6])k.box('luca-turquoise',benchX,.22,z,.7,.44,.25);
+    k.box('luca-turquoise',benchX+side*.36,.95,24.5,.16,.8,2.9);
+    for(let j=0;j<3;j++)ring(k,'timber',side*22.5,.045+j*.035,18,.35+j*.045,.025);
+    for(const z of [-.4,11.7]) {
+      k.box('luca-ivory',side*8.3,-1.6,z,2.7,3.2,2.2);
+      k.cylinder('luca-ivory',side*8.3,.48,z,.65,.96,.85);
+      ring(k,'luca-gilt',side*8.3,.88,z,.8,.065);
+      k.sphere('foliage',side*8.3,1.15,z,.65,.4,.6);
+    }
+  }
+  // A flush fan-shaped paving border and gilded railing medallions add scale
+  // at eye level while every crossing stays open.
+  for(const side of [-1,1])for(let z=-6;z<=27;z+=3) {
+    if((z>-2&&z<14)||z>21)ring(k,'luca-gilt',side*6.99,.63,z,.22,.035,false,Math.PI/2);
+    for(const a of [-.55,0,.55])k.box('luca-ivory',side*5,.016,z+a,.8,.02,.035,side*.25);
   }
   return {
     spawn: { x: 0, z: 25, yaw: 0, pitch: .04 }, walkable,
@@ -204,6 +250,22 @@ function baleHouse(k: CityKit, x: number, z: number, r: number, h: number) {
   baleRoof(k, x, h, z, r, r * .85);
   const a = Math.atan2(-x, 12 - z), px = x + Math.sin(a) * (r + .05), pz = z + Math.cos(a) * (r + .05);
   k.door(px, 0, pz, 1.3, 2.3, a);
+  // Bay-by-bay timber braces and tiny cornice blocks follow each rounded wall.
+  for(let i=0;i<10;i++) {
+    const b=(i+.5)/10*TAU, half=.22;
+    for(const sign of [-1,1])k.beam('bale-timber',
+      [x+Math.sin(b-sign*half)*(r+.09),h*.58,z+Math.cos(b-sign*half)*(r+.09)],
+      [x+Math.sin(b+sign*half)*(r+.09),h-.25,z+Math.cos(b+sign*half)*(r+.09)],.075);
+    const qx=x+Math.sin(b)*(r+.1),qz=z+Math.cos(b)*(r+.1);
+    k.box('bale-stone',qx,.92,qz,.68,.12,.16,b);
+    k.box('bale-timber',qx,h-.1,qz,.2,.3,.45,b);
+  }
+  const tx=Math.cos(a),tz=-Math.sin(a);
+  k.beam('bale-timber',[px-tx*.9,2.6,pz-tz*.9],[px+tx*.9,2.6,pz+tz*.9],.16,.5);
+  for(const side of [-1,1]) {
+    const bx=px+tx*side*.88,bz=pz+tz*side*.88;
+    k.beam('bale-timber',[bx,1.9,bz],[bx+Math.sin(a)*.4,2.6,bz+Math.cos(a)*.4],.09);
+  }
 }
 function bale(k: CityKit): CityLayout {
   k.material('bale-stone', 'stone', '#8f8c77', { roughness: .92 });
@@ -243,16 +305,40 @@ function bale(k: CityKit): CityLayout {
     if (Math.min(x1, x2) < -8 || (x1 === -8 && x2 === -8)) k.rail(x1, z1, x2, z2, 0, 'bale-bronze');
     else k.beam('bale-stone', [x1, -.02, z1], [x2, -.02, z2], .15, .25);
   }
-  k.arch('bale-stone', -14, -3.4, -1.75, 7, 3.7, 4.7);
+  k.arch('bale-stone', -14, -4.25, -1.75, 7, 3.7, 4.7);
   for (const [x, z, r, h] of [[-12, 12, 3.5, 6.5], [13, 12, 4, 7], [13, -1, 3.8, 8], [-12, -12, 3.2, 7.2], [12, -16, 4, 6.4], [-6, -20, 3, 5.8], [6, -21, 2.8, 5.5], [14, 27, 3.8, 6], [-12, 28, 3, 6]] as number[][]) baleHouse(k, x, z, r, h);
-  for (const [x, z] of [[-7.8, 21], [7.7, 17], [7.7, -5], [-7.8, -10], [-19.5, -3.5]] as number[][]) lamp(k, x, z);
+  for (const [x, z] of [[-7.8, 21], [7.7, 17], [7.7, -5], [-7.8, -10], [-20.6, -3.5]] as number[][]) lamp(k, x, z);
+  k.box('bale-stone',-20.6,-.5,-3.5,1.3,1,1.3);
   // Canvas market canopy and small craft at the canal supply street-level scale.
   k.material('bale-canopy', 'banner', '#65857a', { side: THREE.DoubleSide, roughness: .92 });
+  k.box('bale-stone',10.7,-.6,24.5,5.6,1.2,7.9);
   for (const x of [9.3, 12]) for (const z of [21.5, 25]) k.cylinder('bale-timber', x, 1.4, z, .06, 2.8);
   k.box('bale-canopy', 10.7, 2.85, 23.2, 3.3, .08, 4.1, 0, -.08);
   k.box('timber', 10.7, .85, 23, 2.4, .12, 1);
   for (let i = 0; i < 7; i++) k.sphere('bale-tile-light', 9.8 + i * .26, 1.06, 23, .12);
   crate(k, 10, 26.3, .8);
+  // Merchant detail stays behind the curb: cloth hems, trestles, baskets and
+  // folded fabric rather than unrelated fantasy clutter on the walking route.
+  for(const z of [21.5,25]) {
+    k.box('bale-canopy',10.7,2.68,z,3.3,.32,.05);
+    curve(k,'bale-timber',[[9.3,2.8,z],[10.7,2.7,z],[12,2.8,z]],.025,10);
+  }
+  for(const x of [9.8,11.6])for(const z of [22.6,23.4])k.box('bale-timber',x,.4,z,.1,.8,.1);
+  for(let i=0;i<3;i++) {
+    k.cylinder('bale-timber',11.7,.25,25.7+i*.58,.26,.5,.32);
+    for(const y of [.1,.23,.38])ring(k,'bale-tile-light',11.7,y,25.7+i*.58,.28,.022);
+    k.box(i%2?'bale-canopy':'bale-tile-light',9.8,1+i*.085,22.65,.8,.08,.5,.05*i);
+  }
+  // The canal wall has visible courses and buttresses beneath the bridge.
+  for(const x of [-9.1,-18.9])for(let z=5;z<24;z+=2.2) {
+    k.box('bale-stone',x,-1.2,z,.5,2.2,.42);
+    for(let n=0;n<4;n++)k.box('bale-castle',x,-.4-n*.44,z,.53,.07,.45);
+  }
+  for(let i=0;i<16;i++) {
+    const a=i/16*TAU;
+    k.box('bale-plaster',Math.sin(a)*2.8,.3,Math.cos(a)*2.8,.25,.25,.12,a);
+    k.box('bale-bronze',Math.sin(a)*1.38,2.35,Math.cos(a)*1.38,.07,.25,.08,a);
+  }
   k.sphere('bale-timber', -14, -2.2, 10, 1.3, .45, 3.3);
   k.box('bale-stone', -14, -1.85, 10, 1.5, .12, 3.8);
   // Indels Castle sits beyond the low roofline, preserving the distant spire cue.
@@ -268,6 +354,15 @@ function bale(k: CityKit): CityLayout {
     for (const y of [h * .4, h * .7]) k.window(x, y, z + r, .52, 1.8, 0, false);
   }
   for (let i = -3; i <= 3; i++) k.window(i * 2, 6, -34.4, .75, 1.8, 0, false);
+  // Repeated buttresses and stepped roofline keep Indels Castle identifiable
+  // beyond the town instead of letting its central block read as a plain box.
+  for(const x of [-7,-3.5,3.5,7]) {
+    k.box('bale-castle',x,4.5,-34.35,.55,9.3,.8);
+    k.box('bale-bronze',x,8.7,-34.2,.7,.16,.95);
+    k.cone('bale-castle-roof',x,10.05,-34.35,.55,1.5);
+  }
+  for(let x=-7.5;x<=7.5;x+=1.25)k.box('bale-castle',x,9.45,-34.45,.64,.9,.75);
+  for(const y of [2,8.8])k.box('bale-castle',0,y,-34.4,16.3,.22,.45);
   // Autumn foliage is small geometry, with no game texture or giant opaque crowns.
   for (const [x, z] of [[-22, 19], [22, 7], [-19, -22], [22, -25]] as number[][]) {
     k.cylinder('bale-timber', x, 3.5, z, .22, 7, .08);
@@ -370,12 +465,49 @@ function zeal(k: CityKit): CityLayout {
   }
   for (const side of [-1, 1]) {
     for (const z of [-7, 3, 20]) {
-      column(k, side * 7.7, z, 4.2, 'zeal-ivory', 0, .3);
-      k.sphere('zeal-gold', side * 7.7, 4.55, z, .21);
+      column(k, side * 8.6, z, 4.2, 'zeal-ivory', 0, .3);
+      k.sphere('zeal-gold', side * 8.6, 4.55, z, .21);
     }
-    k.beam('zeal-gold', [side * 7.7, 4.3, -7], [side * 7.7, 4.3, 3], .17, .45);
+    k.beam('zeal-gold', [side * 8.6, 4.3, -7], [side * 8.6, 4.3, 3], .17, .45);
     zealSpire(k, side * 20, 0, 18, 1.5, 7);
     for (const z of [-2, 16]) lamp(k, side * 8.7, z, '#b4d5ef');
+  }
+  // Open colonnade friezes and fine gold ribs frame the sky without closing
+  // the palace view. These terrace details remain an authored interpretation.
+  for(const side of [-1,1]) {
+    const x=side*8.6;
+    for(const z of [-7,3,20]) {
+      k.box('zeal-ivory',x,-.65,z,1.4,1.3,1.4);
+      for(const y of [.6,3.6])ring(k,'zeal-gold',x,y,z,.36,.045);
+      for(let i=0;i<8;i++) {
+        const a=i/8*TAU;
+        k.box('zeal-gold',x+Math.sin(a)*.305,2.1,z+Math.cos(a)*.305,.035,2.7,.035,a);
+      }
+      k.box('zeal-inlay',x,4.32,z,.86,.12,.86);
+    }
+    for(let z=-6.5;z<3;z+=.8) {
+      k.box('zeal-ivory',x,4.05,z,.38,.3,.18);
+      k.box('zeal-inlay',x,4.34,z,.45,.07,.35);
+    }
+    // Low planted terraces give the foreground an inhabited, cultivated scale.
+    for(const z of [-1,18]) {
+      const gx=side*10.1;
+      k.box('zeal-ivory',gx,-.6,z,3,1.4,4.4);
+      k.box('zeal-grass',gx,.13,z,2.7,.08,4.1);
+      for(const edge of [-1,1])k.box('zeal-gold',gx+edge*1.46,.2,z,.08,.16,4.4);
+      for(let i=0;i<8;i++) {
+        const px=gx-.85+(i%3)*.85,pz=z-1.5+Math.floor(i/3)*1.25;
+        k.sphere('foliage',px,.42,pz,.35,.3,.35);
+        for(let j=0;j<3;j++)k.add(new THREE.IcosahedronGeometry(.095,0),'zeal-roof',px+Math.sin(j*2.1)*.2,.65+(j%2)*.08,pz+Math.cos(j*2.1)*.2,1,.5,1);
+      }
+    }
+    // Hanging rock fragments remain below the grassy edge, not false paths.
+    for(let i=0;i<5;i++)k.add(new THREE.IcosahedronGeometry(1,0),'zeal-rock',side*(20+i*.8),-9-i*4,8+(i%2)*7,1.2,.7+i*.18,1.1);
+  }
+  for(const side of [-1,1])for(let z=-7;z<=22;z+=2.2) {
+    const x=side*7.99;
+    if(z<7||z>13)ring(k,'zeal-gold',x,.61,z,.2,.028,false,Math.PI/2);
+    k.box('zeal-inlay',side*6.15,.027,z,.35,.02,.35,Math.PI/4);
   }
   // Main floating landmass, its mountain, and palace become the horizon anchor.
   floatingIsland(k, 0, 5, -74, 20, 31, 1.2);
@@ -385,6 +517,12 @@ function zeal(k: CityKit): CityLayout {
   k.box('zeal-gold', 0, 29.8, -75, 9.5, .4, 7.5);
   for (const [x, z, r, h] of [[0, -76, 1.8, 15], [-5, -72, 1.1, 9], [5, -72, 1.1, 9], [-4, -80, 1.2, 11], [4, -80, 1.2, 11]] as number[][]) zealSpire(k, x, 23.7, z, r, h);
   for (const x of [-2.6, 0, 2.6]) k.window(x, 25.3, -71.4, 1.2, 3, 0, false);
+  for(const x of [-4.4,-1.45,1.45,4.4]) {
+    column(k,x,-71.3,5.8,'zeal-ivory',23.6,.18);
+    k.box('zeal-gold',x,28.7,-71.05,.65,.18,.3);
+  }
+  for(let x=-4.2;x<4.3;x+=.6)k.box('zeal-gold',x,29.25,-71.25,.13,.46,.22);
+  k.arch('zeal-gold',0,25.1,-71.2,1.3,3.1,.12);
   // Islands and waterfalls are viewed across open air. They are intentionally
   // not joined by a fictional traversable network.
   for (const [x, y, z, r, depth, seed] of [[-24, 4, -48, 11, 18, 1], [22, 9, -44, 11, 21, 2], [-52, 13, -85, 10, 26, 3], [50, -4, 1, 11, 25, 4]] as number[][]) {

@@ -1,9 +1,9 @@
-import { createExpedition, DESTINATIONS, GAMES, getDestination, scoreGuess, searchDestinations, type Destination, type GameId } from '../lib/jrpg-atlas';
+import { createExpedition, DESTINATIONS, GAMES, getDestination, searchDestinations, type Destination, type GameId } from '../lib/jrpg-atlas';
+import { finishRound, summarizeRounds, type RoundOutcome } from '../lib/atlas-rounds';
 import type { createAlexandriaExperience } from './alexandria-runtime';
 import { initializeJournal, subscribeJournal, getJournalState, journalOwner, recordJournalEvent } from './atlas-progress-session';
 
 type Phase = 'loading' | 'explore' | 'choose' | 'reveal' | 'results' | 'error';
-type Answer = { destination: Destination; guess: Destination; points: number };
 const element = <T extends HTMLElement = HTMLElement>(name: string) => document.querySelector<T>(`[data-atlas-${name}]`)!;
 const dialog = element<HTMLDialogElement>('dialog');
 const view = element('view');
@@ -15,7 +15,7 @@ const lock = element<HTMLButtonElement>('lock');
 const start = element<HTMLButtonElement>('start');
 const gameName = (id: GameId) => GAMES.find(game => game.id === id)!.name;
 let deck: Destination[] = [];
-let history: Answer[] = [];
+let history: RoundOutcome[] = [];
 let round = 0;
 let phase: Phase = 'loading';
 let selected: Destination | undefined;
@@ -37,6 +37,7 @@ function setPhase(next: Phase) {
   element('results').hidden = next !== 'results';
   element('loading').hidden = next !== 'loading' && next !== 'error';
   element('retry').hidden = next !== 'error';
+  element('error-skip').hidden = next !== 'error';
   view.inert = next !== 'explore';
   view.tabIndex = next === 'explore' ? 0 : -1;
 }
@@ -50,7 +51,7 @@ function stopWorld() {
 function updateRoundCount() {
   const available = DESTINATIONS.filter(item => item.playable && (filter.value === 'all' || item.gameId === filter.value)).length;
   const count = Math.min(5, available);
-  element('rounds').textContent = `${count} ${count === 1 ? 'location' : 'locations'} · one guess each · take your time`;
+  element('rounds').textContent = `${count} ${count === 1 ? 'location' : 'locations'} · guess or skip · take your time`;
   start.disabled = !count;
 }
 function showError() {
@@ -62,7 +63,7 @@ function showError() {
     return;
   }
   setPhase('error');
-  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'This world could not open. Try again, or leave the expedition. Your completed guesses are kept until you leave.';
+  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'This world could not open. Try again, or skip to the next location. Your completed guesses are kept.';
   element('retry').focus({ preventScroll: true });
 }
 async function loadRound() {
@@ -84,7 +85,7 @@ async function loadRound() {
     const runtime = await createAlexandriaExperience(dialog, view, signal, deck[round].sceneId!, {
       anonymous: true,
       canNavigate: () => phase === 'explore',
-      onError: showError,
+      onError: () => { if (version === session && !signal.aborted) showError(); },
       onFirstFrame: () => {
         if (version !== session || signal.aborted || !dialog.open) return;
         recordJournalEvent({ id: crypto.randomUUID(), expeditionId, roundIndex: round, destinationId: deck[round].id, kind: 'visit', occurredAt: new Date().toISOString() }, progressOwner);
@@ -149,8 +150,9 @@ function returnToExplore() {
 function confirmGuess() {
   if (phase !== 'choose' || !selected || history.length !== round) return;
   const destination = deck[round];
-  const points = scoreGuess(destination.id, selected.id);
-  history.push({ destination, guess: selected, points });
+  const answer = finishRound(destination.id, selected.id);
+  const { points } = answer;
+  history.push(answer);
   recordJournalEvent({ id: crypto.randomUUID(), expeditionId, roundIndex: round, destinationId: destination.id, kind: 'guess', guessId: selected.id, occurredAt: new Date().toISOString() }, progressOwner);
   element('progress').textContent = `Round ${round + 1} of ${deck.length} · ${history.reduce((total, answer) => total + answer.points, 0).toLocaleString()} pts`;
   element('world-warning').hidden = true;
@@ -167,27 +169,41 @@ function confirmGuess() {
   document.querySelector('#atlas-round-title')!.textContent = destination.name;
   element('next').focus({ preventScroll: true });
 }
+function advanceRound() {
+  if (round + 1 === deck.length) showResults();
+  else { round++; void loadRound(); }
+}
+function skipRound() {
+  if (!dialog.open || !['explore', 'choose', 'error'].includes(phase) || history.length !== round) return;
+  // The successful first frame already records a visit. No guess event is
+  // emitted, so a skip cannot change attempts, matches or saved points.
+  history.push(finishRound(deck[round].id));
+  advanceRound();
+}
 function showResults() {
   stopWorld();
   setPhase('results');
-  const score = history.reduce((total, answer) => total + answer.points, 0);
-  const total = history.length * 1000;
+  const summary = summarizeRounds(history);
   element('progress').textContent = 'Expedition complete';
   document.querySelector('#atlas-round-title')!.textContent = 'Expedition complete';
   element('final-score').replaceChildren();
-  element('final-score').append(document.createTextNode(score.toLocaleString() + ' '));
-  const outOf = document.createElement('small'); outOf.textContent = `/ ${total.toLocaleString()} points`; element('final-score').append(outOf);
-  const correct = history.filter(answer => answer.points).length;
-  element('results-note').textContent = `${correct} of ${history.length} ${history.length === 1 ? 'place' : 'places'} remembered. ${correct === history.length ? 'Your memory knows the way.' : 'There’s always another journey.'}`;
+  if (summary.attempted) {
+    element('final-score').append(document.createTextNode(summary.points.toLocaleString() + ' '));
+    const outOf = document.createElement('small'); outOf.textContent = `/ ${summary.possiblePoints.toLocaleString()} points`; element('final-score').append(outOf);
+    element('results-note').textContent = `${summary.correct} of ${summary.attempted} ${summary.attempted === 1 ? 'guess' : 'guesses'} correct. ${summary.skipped ? `${summary.skipped} skipped · no guesses recorded for those places.` : 'There’s always another journey.'}`;
+  } else {
+    element('final-score').textContent = 'Just exploring.';
+    element('results-note').textContent = `${summary.skipped} ${summary.skipped === 1 ? 'location' : 'locations'} skipped. No guesses, no score. Come back whenever you want to play.`;
+  }
   const list = element('results-list'); list.replaceChildren();
   history.forEach((answer, index) => {
     const row = document.createElement('li'); row.className = 'atlas-result-row';
     const number = document.createElement('span'); number.className = 'atlas-result-number'; number.textContent = String(index + 1).padStart(2, '0');
     const info = document.createElement('div');
     const title = document.createElement('strong'); title.textContent = answer.destination.name;
-    const details = document.createElement('small'); details.textContent = `${gameName(answer.destination.gameId)} · ${answer.points ? 'Correct' : `You chose ${answer.guess.name}`}`;
+    const details = document.createElement('small'); details.textContent = `${gameName(answer.destination.gameId)} · ${!answer.guess ? 'Skipped · no guess' : answer.points ? 'Correct' : `You chose ${answer.guess.name}`}`;
     info.append(title, details);
-    const points = document.createElement('span'); points.className = 'atlas-result-points'; points.textContent = `+${answer.points.toLocaleString()}`;
+    const points = document.createElement('span'); points.className = 'atlas-result-points'; points.textContent = answer.guess ? `+${answer.points.toLocaleString()}` : '—';
     row.append(number, info, points); list.append(row);
   });
   element('replay').focus({ preventScroll: true });
@@ -195,6 +211,7 @@ function showResults() {
 launch.addEventListener('submit', event => { event.preventDefault(); begin(); });
 filter.addEventListener('change', updateRoundCount);
 element('guess').addEventListener('click', choose);
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-atlas-skip]')) button.addEventListener('click', skipRound);
 element('back').addEventListener('click', returnToExplore);
 search.addEventListener('input', renderChoices);
 answers.addEventListener('click', event => {
@@ -210,8 +227,7 @@ answers.addEventListener('click', event => {
 lock.addEventListener('click', confirmGuess);
 element('next').addEventListener('click', () => {
   if (phase !== 'reveal') return;
-  if (round + 1 === deck.length) showResults();
-  else { round++; void loadRound(); }
+  advanceRound();
 });
 element('retry').addEventListener('click', () => { if (phase === 'error') void loadRound(); });
 element('replay').addEventListener('click', () => {

@@ -194,6 +194,38 @@ function curvedHouse(k: CityKit, x: number, z: number, w: number, d: number, h: 
   for (let n = 0; n < 6; n++) {
     k.box(n % 2 ? 'alex-sandstone' : 'stone', chimney[0], chimney[1] - .7 + n * .29, chimney[2], .68, .07, .68, yaw);
   }
+  // Small flower boxes, individual stalks and recessed leaded panes bring the
+  // rounded bays down to a believable human scale. The boxes sit above every
+  // walking eye line and remain part of the facade, not street obstructions.
+  for (const side of [-1, 1]) {
+    const lx = side * w * .29, by = h * .57 + .12;
+    for (const dx of [-.2, .2]) k.beam('brass', point(lx + dx, by + .13, front + 1.045), point(lx + dx, by + 1.2, front + 1.045), .022);
+    for (const yy of [.43, .83]) k.beam('brass', point(lx - .33, by + yy, front + 1.05), point(lx + .33, by + yy, front + 1.05), .024);
+    k.box('alex-shutter', ...point(lx, by - .23, front + 1.01), 1.05, .36, .36, yaw);
+    k.box('dark', ...point(lx, by - .035, front + 1.01), .91, .025, .25, yaw);
+    for (const yy of [-.34, -.13]) k.box('alex-sunwood', ...point(lx, by + yy, front + 1.21), 1.09, .035, .045, yaw);
+    for (let n = 0; n < 5; n++) {
+      const px = lx - .4 + n * .2, py = by + .08 + n % 3 * .045;
+      k.beam('foliage', point(px, by - .01, front + 1.04), point(px + .04, py + .22, front + 1.08), .014);
+      for (const sign of [-1, 1]) k.add(new THREE.PlaneGeometry(.16, .075), 'leafLight', ...point(px + sign * .055, py, front + 1.08), 1, 1, 1, new THREE.Euler(.2, yaw, sign * .4));
+      // Low-poly petals avoid hundreds of spherical details on mobile.
+      for (let petal = 0; petal < 5; petal++) {
+        const a = petal * tau / 5;
+        k.add(new THREE.CircleGeometry(.038, 5), n % 2 ? 'alex-cloth' : 'alex-red', ...point(px + .04 + Math.cos(a) * .04, py + .22 + Math.sin(a) * .04, front + 1.1), 1, 1, 1, new THREE.Euler(0, yaw, 0));
+      }
+    }
+  }
+  // A short run of real eave tiles gives the silhouette thickness without
+  // tessellating the entire roof. Their uneven overlaps catch low-angle light.
+  for (let n = 0; n < Math.ceil(w / .38); n++) {
+    const lx = -w / 2 + n * .38;
+    k.box('alex-roof', ...point(lx, h + .08 + n % 3 * .015, front + .39), .355, .12, .2, yaw, (n % 3 - 1) * .018);
+  }
+  for (const side of [-1, 1]) {
+    const px = side * (w / 2 - .18);
+    k.beam('alex-shutter', point(px, .72, front + .085), point(px, h - .1, front + .085), .075);
+    for (const yy of [1.2, 3.2, h - .4]) k.box('iron', ...point(px, yy, front + .15), .15, .07, .04, yaw);
+  }
   // The corridor has an 85 cm facade margin. The square/rear facades touch
   // navigation directly, so their loose goods remain omitted from the floor.
   if (Math.abs(x) < 8 && yaw !== 0) {
@@ -318,6 +350,15 @@ function alexandria(k: CityKit): CityLayout {
       k.box('alex-sunwood', side * 9.52, .95, zz, .68, .08, .47);
       k.sphere(n % 2 ? 'leafLight' : 'foliage', side * 9.55, 1.2, zz, .21, .16, .23);
     }
+  }
+  // Drain covers and separate edge setts sit flush with the street; they add
+  // close-range scale while the broad path and castle view remain clear.
+  for (const side of [-1, 1]) for (const zz of [7.1, 12.9, 20.2]) {
+    k.box('dark', side * 3.15, .008, zz, .55, .018, .94);
+    for (let n = 0; n < 8; n++) k.box('iron', side * 3.15, .025, zz - .37 + n * .105, .52, .018, .032);
+  }
+  for (let n = 0; n < 35; n++) for (const side of [-1, 1]) {
+    k.box(n % 4 ? 'alex-sandstone' : 'stone', side * 3.45, .008, 6.28 + n * .44, .22, .022, .4, (n % 3 - 1) * .025);
   }
   buildAlexandriaCastle(k);
   return {
@@ -535,6 +576,41 @@ function lindblum(k: CityKit): CityLayout {
   }
   for (const side of [-1, 1]) for (const dx of [-1.65, 1.65]) {
     k.beam('iron', [ax + dx, ay - .75, az + side * 1.02], [ax + .25 + dx * .57, ay - 2.5, az + side * .58], .045);
+  }
+  // Exposed service fittings belong to the theater wall, not a transplanted
+  // Industrial District. Flanges, valve spokes and vent slats give the broad
+  // existing pipes a readable manufactured scale at the entrance and overlook.
+  for (const zz of [3, 11, 19]) {
+    const xx = zz < 14 ? -6.25 : -5.6;
+    const at = (ly: number, lz: number): Point => [xx + .23, ly, zz + lz];
+    ring(k, 'lind-pipe', xx + .31, 3.37, zz, .32, .055, 0, Math.PI / 2);
+    for (let n = 0; n < 6; n++) {
+      const a = n * tau / 6;
+      k.beam('iron', at(3.37, 0), at(3.37 + Math.sin(a) * .29, Math.cos(a) * .29), .035);
+    }
+    k.box('iron', xx + .13, 3.37, zz, .42, .08, .08);
+    for (const yy of [2.95, 5.85, 8.8]) {
+      k.cylinder('lind-patina', xx, yy, zz, .24, .13);
+      for (let n = 0; n < 6; n++) {
+        const a = n * tau / 6;
+        k.add(new THREE.CylinderGeometry(.028, .028, .16, 6), 'iron', xx + Math.cos(a) * .2, yy, zz + Math.sin(a) * .2);
+      }
+    }
+  }
+  k.box('lind-dark-brick', -5.95, 5.12, 19.1, .06, 1.5, 2.3);
+  for (let n = 0; n < 8; n++) k.box('lind-patina', -5.85, 4.5 + n * .17, 19.1, .2, .08, 2.1, 0, -.15);
+  // Layered supporting ribs under the terrace make its altitude legible when
+  // looking down; nothing bridges into another district's navigable map.
+  for (const zz of [-2, 3.7, 9.4]) {
+    k.beam('lind-dark-brick', [11.25, -.75, zz], [17.5, -8.1, zz], .42);
+    k.beam('lind-pipe', [11.25, -.75, zz], [15.8, -2.3, zz], .2);
+    k.beam('lind-pipe', [15.8, -2.3, zz], [17.5, -8.1, zz], .19);
+    for (let n = 0; n < 7; n++) k.box('iron', 11.3 + n * .72, -1 - n * .83, zz, .17, .17, .49);
+  }
+  for (const zz of [2.4, 8.9, 17.7]) {
+    const yy = heightAt(-2.5, zz);
+    k.box('dark', -2.5, yy + .01, zz, .68, .02, .45);
+    for (let n = 0; n < 6; n++) k.box('lind-pipe', -2.77 + n * .108, yy + .027, zz, .028, .022, .4);
   }
   return {
     spawn: { x: 0, z: 21.2, yaw: 0, pitch: -.025 }, walkable, heightAt,
@@ -762,6 +838,45 @@ function burmecia(k: CityKit): CityLayout {
     shape.closePath();
     k.add(new THREE.ShapeGeometry(shape), 'burm-puddle', x, .018, z, 1, 1, 1, new THREE.Euler(-Math.PI / 2, 0, 0));
   }
+  // Remnants of leaded glass and small branching ribs retain the organic
+  // blue facade language. Missing panes and snapped ends carry the damage
+  // right to eye height, without adding rubble into the clear walking strip.
+  for (const side of [-1, 1]) for (const zz of [9, 15.5]) {
+    const yaw = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    for (let n = 0; n < 4; n++) {
+      const z0 = zz - .39 + n * .25, y0 = 2.04 + n % 2 * .48;
+      curve(k, 'burm-trim', [[side * 3.424, y0, z0], [side * 3.424, y0 + .55, z0 + .22], [side * 3.424, y0 + 1.05, z0 + .06]], .018, 6);
+      if (n % 2) {
+        const shard = new THREE.Shape(); shard.moveTo(-.08, 0); shard.lineTo(.13, .19); shard.lineTo(.03, .41); shard.closePath();
+        k.add(new THREE.ShapeGeometry(shard), 'burm-blue', side * 3.426, y0 + .2, z0, 1, 1, 1, new THREE.Euler(0, yaw, 0));
+      }
+    }
+    for (let n = 0; n < 4; n++) {
+      const y0 = .5 + n * .18;
+      curve(k, n % 2 ? 'burm-lichen' : 'burm-scar', [[side * 3.48, y0, zz - .6], [side * 3.48, y0 - .12, zz], [side * 3.48, y0 + .04, zz + .7]], .017, 8);
+    }
+  }
+  // Water-dark seams, displaced edge stones and surviving engraved petals
+  // keep the rain court from reading as an undifferentiated flat texture.
+  for (const [cx, cz] of [[.8, 1.5], [.1, 11]]) {
+    for (let n = 0; n < 14; n++) {
+      const a = n * tau / 14;
+      k.box(n % 4 ? 'burm-scar' : 'burm-trim', cx + Math.sin(a) * 1.65, .013, cz + Math.cos(a) * 1.65, .13, .021, .36, a);
+    }
+  }
+  for (const side of [-1, 1]) for (let n = 0; n < 17; n++) {
+    const zz = 6.2 + n * .74;
+    k.box(n % 3 ? 'burm-scar' : 'burm-wall', side * 3.19, .009, zz, .22, .019, .63, (n % 3 - 1) * .05);
+  }
+  // Broken balcony drainage hangs behind the court rather than replacing its
+  // sculptural architecture with a new cathedral or unverified statue.
+  for (const xx of [-10.8, -6.3]) {
+    for (let n = 0; n < 8; n++) {
+      const a = n * Math.PI * .41;
+      ring(k, 'burm-scar', xx - 1.3, 4.84 - n * .14, .51, .07, .014, 0, a);
+    }
+    k.box('burm-scar', xx, 4.84, .83, 2.81, .06, .15);
+  }
   return {
     spawn: { x: 0, z: 16.4, yaw: 0, pitch: .02 }, walkable, heightAt,
     sky: '#46565e', fog: '#7b8c8b', light: '#bfced0', ambient: .72, weather: 'rain', water: true,
@@ -789,6 +904,8 @@ function treno(k: CityKit): CityLayout {
   k.material('treno-cut-stone', 'trim', '#b5aa93', { roughness: .82 });
   k.material('treno-shutter', 'timber', '#35494c', { roughness: .87 });
   k.material('treno-stall-cloth', 'plaster', '#a18a5e', { roughness: 1 });
+  k.material('treno-hull', 'timber', '#685344', { roughness: .92, side: THREE.DoubleSide });
+  k.material('treno-hull-dark', 'timber', '#55483d', { roughness: .91, side: THREE.DoubleSide });
   const widths = [4.8, 6.25, 7.1, 7.1, 7.1, 6.25, 4.8];
   const walkable: Rect[] = widths.map((w, i) => ({ minX: -w, maxX: w, minZ: -1 + i * 2, maxZ: 1 + i * 2 }));
   walkable.push({ minX: 7.1, maxX: 11, minZ: 3, maxZ: 5 });
@@ -956,9 +1073,40 @@ function treno(k: CityKit): CityLayout {
   barrel(k, 23.3, -4.38, 2.1, .3, .73, 'treno-wood');
   // Moored shallow hull and rolled cloth are original supporting dock props;
   // no controllable boat or route across the dark water is implied.
-  k.sphere('treno-wood', 29, -5.96, 1.1, 1.3, .37, 3.7);
-  k.sphere('dark', 29, -5.74, 1.1, 1.12, .13, 3.3);
-  for (const zz of [-.6, .65, 1.9]) k.box('treno-wood', 29, -5.62, zz, 2.1, .09, .25);
+  // An open, plank-built hull replaces the solid ellipsoid. Its dark bottom,
+  // exposed curved ribs, narrow thwarts and gunwale read from the high landing.
+  const hullLength = 7.4, hullSegments = 20;
+  for (const side of [-1, 1]) {
+    for (let course = 0; course < 4; course++) {
+      const positions: number[] = [];
+      const vertex = (n: number, upper: boolean): Point => {
+        const t = n / hullSegments, u = (course + (upper ? 1 : 0)) / 4;
+        const taper = Math.sin(t * Math.PI), width = (.3 + u * 1.02) * taper;
+        return [29 + side * width, -6.23 + u * .6 + Math.pow(Math.abs(t * 2 - 1), 3) * .19, 1.1 + (t - .5) * hullLength];
+      };
+      for (let n = 0; n < hullSegments; n++) {
+        const a = vertex(n, false), b = vertex(n + 1, false), c = vertex(n + 1, true), d = vertex(n, true);
+        const face = side === 1 ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+        positions.push(...face.flat());
+      }
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.computeVertexNormals();
+      k.add(geometry, course % 2 ? 'treno-hull' : 'treno-hull-dark', 0, 0, 0);
+    }
+    const gunwale: Point[] = [];
+    for (let n = 0; n <= 12; n++) {
+      const t = n / 12;
+      gunwale.push([29 + side * 1.32 * Math.sin(t * Math.PI), -5.61 + Math.pow(Math.abs(t * 2 - 1), 3) * .19, 1.1 + (t - .5) * hullLength]);
+    }
+    curve(k, 'treno-wood', gunwale, .055, 30);
+  }
+  k.box('dark', 29, -6.2, 1.1, .46, .06, 6.2);
+  for (let n = 0; n < 7; n++) {
+    const t = (n + 1) / 8, zz = 1.1 + (t - .5) * hullLength, width = 1.22 * Math.sin(t * Math.PI);
+    curve(k, 'treno-cut-stone', [[29 - width, -5.69, zz], [28.63, -6.08, zz], [29, -6.17, zz], [29.37, -6.08, zz], [29 + width, -5.69, zz]], .022, 10);
+    if (n % 2) k.box('treno-wood', 29, -5.69, zz, width * 1.9, .09, .25);
+  }
+  k.beam('treno-wood', [28.4, -5.55, -1.6], [29.5, -5.53, 3.6], .045);
+  k.box('timber', 29.55, -5.53, 3.85, .2, .045, .62, .2);
   curve(k, 'treno-stall-cloth', [[25.2, -4.16, 3.4], [27.2, -5.25, 3.7], [29, -5.6, 3.8]], .025, 12);
   // A ladder below the landing is visible context, not an interactive descent.
   for (const z of [4.4, 5.3]) k.beam('treno-wood', [15.3, -1.5, z], [15.65, -4.4, z], .07);
@@ -978,6 +1126,28 @@ function treno(k: CityKit): CityLayout {
     k.window(xx - 1.2, -3, zz + 3.44, .57, 1.3);
     k.window(xx + 1.2, -3, zz + 3.44, .57, 1.3);
     k.box('treno-wood', xx, -3.2, zz + 3.65, 5.9, .14, .47);
+  }
+  // Lantern galleries and a suspended pulley give the dock a working scale,
+  // while the route remains entirely on the upper terrace and its landing.
+  k.beam('treno-wood', [25.2, -4.35, -1.4], [25.2, -.65, -1.4], .15);
+  k.beam('treno-wood', [25.2, -.65, -1.4], [27, -.65, -1.4], .14);
+  k.beam('treno-wood', [25.2, -1.8, -1.4], [26.35, -.65, -1.4], .09);
+  ring(k, 'treno-bronze', 26.8, -.95, -1.4, .18, .045);
+  curve(k, 'treno-stall-cloth', [[26.64, -.8, -1.38], [26.64, -2.1, -1.38], [26.7, -4.48, -1.38]], .018, 8);
+  curve(k, 'iron', [[26.7, -4.44, -1.38], [26.7, -4.72, -1.38], [26.87, -4.78, -1.38], [26.96, -4.62, -1.38]], .025, 10);
+  // Coiled cord and a folded net stay on the inaccessible lower boards.
+  for (let n = 0; n < 6; n++) ring(k, 'treno-stall-cloth', 22.7, -4.36 + n * .018, .2, .22 + n * .035, .015, Math.PI / 2);
+  for (let n = 0; n < 12; n++) {
+    const t = n * .14;
+    k.beam('treno-stall-cloth', [20.3 + t, -4.34, .5], [20.3 + t, -4.34, 2.1], .012);
+    k.beam('treno-stall-cloth', [20.3, -4.33, .5 + t], [21.84, -4.33, .5 + t], .012);
+  }
+  // Short upper eave brackets and downspouts break the large neighboring
+  // facades into crafted layers, retaining the subdued nighttime palette.
+  for (const zz of [1, 4.4, 7.8, 11.2]) {
+    k.beam('treno-bronze', [-8.21, 7.5, zz], [-8.21, 9.52, zz], .065);
+    curve(k, 'treno-bronze', [[-8.2, 9.52, zz], [-7.91, 9.65, zz], [-7.85, 9.43, zz]], .045, 8);
+    k.box('treno-cut-stone', -8.12, 9.27, zz, .28, .22, .28);
   }
   return {
     spawn: { x: 0, z: 10.8, yaw: -.3, pitch: .015 }, walkable, heightAt,

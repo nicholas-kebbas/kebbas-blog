@@ -67,7 +67,7 @@ function render() {
   for (const expedition of summary.expeditions.slice(0, 20)) {
     const details = node('details', ''); const heading = node('summary', '');
     const description = node('span', '');
-    description.append(node('strong', date(expedition.startedAt)), node('small', `${expedition.visitedCount} explored · ${expedition.correctCount} correct of ${expedition.answeredCount} guesses`));
+    description.append(node('strong', date(expedition.startedAt)), node('small', `${expedition.visitedCount} explored · ${expedition.answeredCount ? `${expedition.correctCount} correct of ${expedition.answeredCount} ${expedition.answeredCount === 1 ? 'guess' : 'guesses'}` : 'no guesses'}`));
     heading.append(description, node('span', `${number(expedition.score)} pts`, 'journal-history-score'));
     const rounds = node('ol', '', 'journal-rounds');
     for (const round of expedition.rounds) {

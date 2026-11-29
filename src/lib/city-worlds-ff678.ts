@@ -65,6 +65,26 @@ function narsheHouse(k:CityKit,x:number,z:number,yaw:number,w=6,d=5,h=5) {
   const ch=p(w*.29,h+2.1,-d*.18);
   k.box('narshe-stone',...ch,.7,2.5,.7,yaw);
   k.box('narshe-snow',ch[0],ch[1]+1.3,ch[2],.9,.16,.9,yaw);
+  // Close-range joinery: recessed planks, iron straps and snow-loaded sills.
+  for(let n=-2;n<=2;n++)k.box('narshe-wood',...p(n*.21,1.04,d/2+.16),.19,2.05,.055,yaw);
+  for(const yy of [.48,1.56]) {
+    k.box('iron',...p(0,yy,d/2+.22),1.05,.08,.035,yaw);
+    for(const xx of [-.41,.41])k.box('narshe-brass',...p(xx,yy,d/2+.245),.055,.055,.025,yaw);
+  }
+  k.box('narshe-brass',...p(.32,1.03,d/2+.25),.08,.24,.07,yaw);
+  for(const xx of [-w*.29,w*.29])for(const yy of [1.3,3.15]) {
+    k.box('narshe-wood',...p(xx,yy,d/2+.2),1.4,.13,.42,yaw);
+    k.box('narshe-snow',...p(xx,yy+.09,d/2+.2),1.3,.07,.36,yaw);
+  }
+  for(const xx of [-w/2+.15,w/2-.15]) {
+    const a=p(xx,h+.03,d/2+.2),b=p(xx+(xx<0?.65:-.65),h-.75,d/2+.2);
+    k.beam('narshe-wood',a,b,.12);
+  }
+  // Icicles hang beyond the eaves; they never enter the avenue's headroom.
+  for(let n=0;n<9;n++) {
+    const xx=-w*.48+n*w*.12,yy=h+w*.48-Math.abs(xx)*.96;
+    k.add(new THREE.ConeGeometry(.055,.24+(n%3)*.11,5),'narshe-snow',...p(xx,yy-.15,d/2+.48),1,1,1,new THREE.Euler(Math.PI,yaw,0));
+  }
   for(let yy=0;yy<3;yy++)k.box('narshe-wood',...p(w*.44,1.2+yy*.35,d/2+.19),.35,.05,.05,yaw);
 }
 
@@ -119,7 +139,7 @@ function narshe(k:CityKit):CityLayout {
   for(let x=-2;x<=2;x+=.4)k.box('iron',x,2.1,-23.55,.08,4.2,.1);
   k.box('narshe-snow',0,5.75,-23.8,5.8,.23,1.3);
   // Brass wheel/piston unit is inspired by the actual exterior machinery sprites.
-  k.box('narshe-stone',-11,.4,-2.5,2.8,.8,3.1);
+  k.box('narshe-stone',-11,.275,-2.8,3.2,1.05,5.8);
   ring(k,'narshe-brass',-11,2.15,-1.2,1.27,.13);
   ring(k,'narshe-brass',-11,2.15,-1.17,.76,.08);
   for(let i=0;i<12;i++) {
@@ -132,6 +152,33 @@ function narshe(k:CityKit):CityLayout {
   // Face grate at street level is a flush inlay rather than a movement obstacle.
   for(let z=-21;z<20;z+=1.15)for(let x=-.7;x<=.7;x+=.23)k.box('iron',x,.012,z,.09,.025,.64);
   for(const p of [[9.7,-2],[9.7,0],[-10,.7]])barrel(k,p[0],p[1],'narshe-wood');
+  // Machinery has readable bearing blocks, pressure fittings and a guarded
+  // drive shaft. These are original mechanical details, not a new mine route.
+  for(const z of [-4.8,-3.2]) {
+    k.box('iron',-11.8,.78,z,.55,.8,.6);
+    k.box('narshe-brass',-11.8,1.2,z,.76,.12,.72);
+    for(const dx of [-.25,.25])k.cylinder('iron',-11.8+dx,1.31,z,.055,.12);
+  }
+  tube(k,'narshe-brass',[[-11.8,1.25,-4.8],[-11.8,1.25,-3],[-11,1.5,-2.1]],.14);
+  ring(k,'iron',-10.2,1.24,-4.5,.62,.06,Math.PI/2);
+  ring(k,'narshe-brass',-10.2,2.02,-4.5,.39,.07,Math.PI/2);
+  k.cylinder('narshe-brass',-10.2,2.2,-4.5,.09,.38);
+  for(const y of [1.2,3.35])k.box('iron',0,y,-23.49,4.4,.13,.1);
+  for(const side of [-1,1])for(let n=0;n<5;n++) {
+    const z=6.7+n*2.5,x=side*4.05;
+    k.box('narshe-wood',x,.53,z,.15,.75,.15);
+    k.box('narshe-snow',x,.94,z,.23,.09,.22);
+    if(n<4)k.beam('narshe-wood',[x,.65,z],[x,.65,z+2.5],.1);
+  }
+  // Axle and ore-bin silhouette beside the square, outside its walkable union.
+  k.box('narshe-stone',10.3,-.1,-5.2,2.5,.3,3.3);
+  k.box('iron',10.3,.55,-5.2,1.65,.18,2.3);
+  k.box('narshe-wood',10.3,1.08,-5.2,1.55,.95,2.1);
+  for(const side of [-1,1])for(const dz of [-.72,.72]) {
+    ring(k,'iron',10.3+side*.84,.42,-5.2+dz,.3,.065,0,Math.PI/2);
+    k.box('iron',10.3+side*.8,1.08,-5.2+dz,.05,1,.11);
+  }
+  for(let n=0;n<7;n++)k.add(new THREE.IcosahedronGeometry(.3,0),'narshe-rock',9.85+(n%3)*.43,1.59+(n%2)*.12,-5.75+Math.floor(n/3)*.52,1,.7,1);
   // A warm workshop closes the side square, its floor footprint outside navigation.
   narsheHouse(k,0,26,Math.PI,10,7,6);
   return {spawn:{x:0,z:19.1,yaw:0,pitch:.22},walkable,sky:'#7e9ca8',fog:'#cedce3',light:'#dce8eb',ambient:1.15,weather:'none',landmarks:[
@@ -153,6 +200,19 @@ function metalShack(k:CityKit,x:number,z:number,w:number,d:number,h:number,yaw:n
   k.box('dark',...p(0,base+1.05,d/2+.21),1.15,2.1,.08,yaw);
   for(const xx of [-w*.3,w*.3])shutterWindow(k,x,z,yaw,xx,base+1.95,d/2+.22,'mid-wood','mid-glass',1,1.05);
   for(const xx of [-w/2,w/2])k.box('mid-wood',...p(xx,base+h/2,d/2+.3),.18,h+.2,.2,yaw);
+  // Riveted patch edges, an electrical box and roof vent give the improvised
+  // buildings a physical scale without introducing signage that gives it away.
+  for(let n=0;n<4;n++)for(const dx of [-1,1])for(const dy of [-1,1]) {
+    const xx=-w*.35+n*w*.22+dx*w*.095,yy=base+h*.6+(n%2)*.4+dy*h*.14;
+    k.box('mid-steel',...p(xx,yy,d/2+.17),.055,.055,.025,yaw);
+  }
+  k.box('mid-steel',...p(w*.34,base+1.35,d/2+.24),.58,.8,.22,yaw);
+  for(let i=0;i<4;i++)k.box('dark',...p(w*.34,base+1.1+i*.12,d/2+.36),.38,.035,.015,yaw);
+  tube(k,'mid-rust',[p(w*.34,base+1.8,d/2+.32),p(w*.34,base+h-.4,d/2+.32),p(w*.43,base+h+.5,d/2+.32)],.035,10);
+  const vent=p(-w*.28,base+h+.65,-d*.2);
+  k.cylinder('mid-rust',vent[0],vent[1],vent[2],.26,1.1);
+  k.cone('mid-steel',vent[0],vent[1]+.62,vent[2],.44,.2);
+  for(const xx of [-.4,.4])for(const yy of [.5,1.5])k.box('iron',...p(xx,base+yy,d/2+.31),.1,.06,.025,yaw);
   if(raised) {
     k.box('mid-wood',...p(0,.72,d/2+.65),w+1,.24,1.4,yaw);
     for(let xx=-w/2;xx<=w/2;xx+=1.2)k.box('mid-wood',...p(xx,.43,d/2+1.15),.14,.86,.14,yaw);
@@ -198,7 +258,7 @@ function midgar(k:CityKit):CityLayout {
   for(let n=0;n<7;n++)k.box('mid-glass',-5.3+n*.7,4.85,-17.93,.16,.45,.025,0,(n%2-.5)*.2);
   // The original town's industrial cylindrical shop form, beside the tavern.
   k.cylinder('mid-steel',10.2,3.8,-19.5,3.5,7.6,3.15);
-  for(const yy of [1.3,3.5,6.9])ring(k,'mid-rust',10.2,yy,-19.5,3.51,.11,Math.PI/2);
+  for(const yy of [1.3,3.5,6.9])ring(k,'mid-rust',10.2,yy,-19.5,3.52-.35*yy/7.6,.11,Math.PI/2);
   k.cone('mid-roof',10.2,8.25,-19.5,3.8,1.35);
   k.box('dark',10.2,1.55,-15.95,1.5,3.1,.12);
   k.box('mid-lime',10.2,4.15,-16.03,1.6,.28,.12);
@@ -219,6 +279,32 @@ function midgar(k:CityKit):CityLayout {
   // Service lines cross well above head height, retained below plate bracing.
   for(let n=0;n<4;n++)tube(k,'mid-steel',[[-11,7+n*.3,15],[-2,6.6+n*.3,8],[9,7.2+n*.3,-3]],.035,20);
   tube(k,'mid-rust',[[-12,1,-12],[-12,8,-12],[0,8.4,-12],[15,8,-12]],.28);
+  // Workshop balcony and shallow dark louver panels reinforce its tank form.
+  for(let i=-2;i<=2;i++) {
+    const a=i*.28,r=3.5-.35*5.25/7.6+.055,px=10.2+Math.sin(a)*r,pz=-19.5+Math.cos(a)*r;
+    k.box('dark',px,5.25,pz,.7,1.15,.08,a);
+    for(let j=0;j<5;j++){const y=4.8+j*.22,r=3.5-.35*y/7.6+.08;k.box('mid-steel',10.2+Math.sin(a)*r,y,-19.5+Math.cos(a)*r,.67,.055,.12,a);}
+  }
+  for(const y of [1.3,3.5,6.9])for(let n=0;n<18;n++) {
+    const a=n*tau/18;
+    const r=3.5-.35*y/7.6+.13;
+    k.box('mid-steel',10.2+Math.sin(a)*r,y,-19.5+Math.cos(a)*r,.11,.13,.08,a);
+  }
+  // Small service station reads at eye level from the open square.
+  k.box('mid-steel',9.9,.65,-5.1,1.15,1.3,.65);
+  k.box('dark',9.9,1.7,-4.73,.72,.72,.05);
+  ring(k,'mid-rust',9.9,1.7,-4.68,.27,.045);
+  k.beam('mid-lime',[9.9,1.7,-4.61],[10.03,1.85,-4.61],.035);
+  tube(k,'mid-rust',[[9.65,.2,-4.7],[9.65,2.4,-4.7],[10.7,2.4,-4.7],[10.7,.4,-6]],.065,14);
+  for(let i=0;i<3;i++) {
+    k.box('mid-wood',-9.8-i*.43,.18,-8.3,.28,.36,2.5,0,.05);
+    k.box('mid-steel',-9.9,.58+i*.23,-7.8,1.3,.15,.6,.13*i);
+  }
+  // Flush drain frames and dusty paving seams don't obstruct movement.
+  for(const z of [-9,1,12]) {
+    k.box('mid-steel',0,.014,z,1.5,.025,.8);
+    for(let x=-.6;x<=.6;x+=.15)k.box('dark',x,.03,z,.075,.012,.65);
+  }
   // Raised footings close all exit views with constructed barriers.
   k.box('mid-steel',0,1.3,21.5,10,2.6,.4);
   for(const side of [-1,1])k.box('mid-wall',side*11.3,2,-10.7,3,4,10);
@@ -249,6 +335,17 @@ function balambVilla(k:CityKit,x:number,z:number,yaw:number,w:number) {
   k.door(...p(0,0,3.07),1.45,2.6,yaw);
   k.box('balamb-blue',...p(0,2.98,3.5),2.1,.13,1.05,yaw);
   for(const xx of [-w*.42,w*.42])k.box('balamb-white',...p(xx,2.65,3.13),.2,5.3,.22,yaw);
+  for(const xx of [-w*.28,w*.28]) {
+    for(const dx of [-.66,.66])for(let n=0;n<8;n++)k.box('balamb-ceramic',...p(xx+dx,2.9+n*.19,3.26),.23,.045,.06,yaw);
+    k.box('balamb-white',...p(xx,2.73,3.2),1.7,.16,.45,yaw);
+    k.box('balamb-blue',...p(xx,2.49,3.28),1.25,.32,.4,yaw);
+    for(let n=0;n<4;n++) {
+      const q=p(xx-.45+n*.3,2.72,3.29);
+      k.sphere('foliage',q[0],q[1],q[2],.2,.16,.19);
+    }
+  }
+  for(const xx of [-w*.42,w*.42])k.beam('balamb-blue',p(xx,4.75,3.1),p(xx+(xx<0?.5:-.5),5.25,3.1),.09);
+  for(let xx=-w*.45;xx<w*.46;xx+=.48)k.box('balamb-ceramic',...p(xx,5.26,3.2),.14,.2,.22,yaw);
 }
 function balamb(k:CityKit):CityLayout {
   k.material('balamb-white','plaster','#d9e2db',{roughness:.83});
@@ -277,6 +374,22 @@ function balamb(k:CityKit):CityLayout {
     k.box('balamb-violet',side*3.59,.012,3,.22,.024,29);
     for(let z=-7;z<17;z+=4)k.box('balamb-white',side*4.05,.13,z,.5,.06,.075);
   }
+  // The pale avenue uses individual geometric inlays at shoe height, so the
+  // approach retains a coastal civic character instead of a blank floor slab.
+  for(let z=-8;z<18;z+=1.6) {
+    k.box('balamb-white',0,.014,z,6.7,.018,.035);
+    for(const side of [-1,1]) {
+      k.box('balamb-violet',side*3.1,.022,z,.28,.02,.28,Math.PI/4);
+      k.box('balamb-ceramic',side*2.8,.02,z+.8,.045,.018,1.5);
+    }
+  }
+  for(const z of [6,-5]) {
+    for(const r of [.6,1.1,1.65])ring(k,r===1.1?'balamb-violet':'balamb-ceramic',0,.03,z,r,.022,Math.PI/2);
+    for(let i=0;i<8;i++) {
+      const a=i*tau/8;
+      k.box('balamb-blue',Math.sin(a)*.8,.03,z+Math.cos(a)*.8,.1,.018,.35,a);
+    }
+  }
   // The seawall is a visible boundary; no rail crosses the west pier connection.
   k.rail(-4.2,18,-4.2,-8.6,0,'balamb-blue');
   k.rail(-16.1,-20.25,10.7,-20.25,0,'balamb-blue');
@@ -286,6 +399,10 @@ function balamb(k:CityKit):CityLayout {
   k.rail(-27.25,-16,-27.25,-11,0,'balamb-blue');
   for(const zz of [-16.2,-10.8])k.rail(-27,zz,-16.2,zz,0,'balamb-blue');
   k.rail(10.7,-20,10.7,-9,0,'balamb-blue');
+  for(let z=-6;z<18;z+=2.8) {
+    ring(k,'balamb-violet',-4.2,.67,z,.2,.032,0,Math.PI/2);
+    k.box('balamb-white',-4.2,.13,z,.4,.12,.4);
+  }
   // Compact glazed hotel: curved facade, ocean-blue roof and circular ornaments.
   k.cylinder('balamb-white',4,4.4,-27.6,7,8.8);
   k.cylinder('balamb-blue',4,8.75,-27.6,7.35,.3);
@@ -318,6 +435,18 @@ function balamb(k:CityKit):CityLayout {
     k.beam('balamb-white',[4+Math.cos(a)*.44,4.27+Math.sin(a)*.44,-20.26],[4+Math.cos(a)*.74,4.27+Math.sin(a)*.74,-20.26],.055);
   }
   k.box('balamb-white',4,.12,-20.1,3.3,.24,.35);
+  // Fan-shaped relief and curved braces over the entrance read at human
+  // scale below the large roof. The original double-door ornament stays clear.
+  for(let i=-4;i<=4;i++) {
+    const a=i*.16;
+    k.beam('balamb-ceramic',[4,3.3,-20.18],[4+Math.sin(a)*1.65,3.3+Math.cos(a)*.52,-20.12],.055);
+  }
+  for(const side of [-1,1]) {
+    tube(k,'brass',[[4+side*1.35,2.7,-20.18],[4+side*1.6,3.2,-20.14],[4+side*1.1,3.64,-20.14]],.045,12);
+    k.cylinder('balamb-white',4+side*2.3,.45,-20.9,.45,.9,.6);
+    ring(k,'balamb-blue',4+side*2.3,.83,-20.9,.57,.045,Math.PI/2);
+    k.sphere('foliage',4+side*2.3,1.05,-20.9,.5,.4,.5);
+  }
   // Town edge, unlike the Garden academy, stays at domestic seaside scale.
   balambVilla(k,9.5,8,-Math.PI/2,7);
   balambVilla(k,9.5,-2,-Math.PI/2,6);
@@ -339,6 +468,40 @@ function balamb(k:CityKit):CityLayout {
   tube(k,'timber',[[-26,.25,-16.3],[-24,-.2,-18],[-22,-.5,-17.4]],.025);
   k.cylinder('iron',-22,2.1,-22,.045,3.7);
   for(const p of [[3.99,14],[3.99,3],[-12,-8.45],[11.2,-17.8]])pole(k,p[0],p[1],'#f7e4bd',3.2);
+  // Hotel relief panels, scalloped upper surrounds and a continuous cornice
+  // make the curved frontage legible from the harbor, with no added nameplate.
+  for(let i=-5;i<=5;i++) {
+    const a=i*.25,px=4+Math.sin(a)*7.13,pz=-27.6+Math.cos(a)*7.13;
+    for(const y of [.7,3.55,8.1])k.box('balamb-ceramic',px,y,pz,1.25,.17,.14,a);
+    if(Math.abs(i)>1) {
+      k.box('balamb-blue',px,1.85,pz,1.1,1.65,.08,a);
+      for(const dx of [-.38,.38]) {
+        const q=local(px,pz,a,[dx,1.85,.1]);
+        k.box('balamb-white',...q,.07,1.4,.1,a);
+      }
+      const q=local(px,pz,a,[0,1.85,.1]);k.box('balamb-white',...q,.85,.08,.1,a);
+    }
+    const crown=local(px,pz,a,[0,7.6,.1]);
+    ring(k,'balamb-ceramic',crown[0],crown[1],crown[2],.24,.045,0,a);
+  }
+  // Timber quay fenders, tied rope coils, a winch and boat ribs add detail to
+  // the short pier without putting obstacles inside its walking rectangle.
+  for(const z of [-15.8,-11.2])for(const x of [-25.5,-22,-18.5]) {
+    k.box('timber',x,-.8,z,.25,2.2,.22);
+    for(const y of [-.3,-1.1])k.box('iron',x,y,z+.12,.29,.1,.04);
+  }
+  k.box('balamb-white',-21,-1.3,-16.65,12,2.2,1.5);
+  k.box('balamb-stone',-21,-.1,-16.65,12,.2,1.5);
+  for(const p of [[-26.8,-16.6],[-18.8,-16.6]]) {
+    k.cylinder('balamb-blue',p[0],.15,p[1],.48,.3);
+    k.cylinder('brass',p[0],.48,p[1],.22,.5);
+    k.beam('iron',[p[0]-.5,.75,p[1]],[p[0]+.5,.75,p[1]],.07);
+    for(let i=0;i<3;i++)ring(k,'timber',p[0]+.8,.04+i*.04,p[1],.24+i*.05,.024,Math.PI/2);
+  }
+  for(const side of [-1,1]) {
+    tube(k,'balamb-white',[[-22+side*.5,-.55,-16.2],[-22+side*1.7,-.55,-18],[-22+side*1.85,-.55,-23.8],[-22+side*.6,-.55,-25.9]],.08,20);
+    for(const z of [-18,-22.6,-24])k.box('balamb-blue',-22+side*.65,-.46,z,1.2,.09,.2);
+  }
   return {spawn:{x:0,z:15,yaw:0,pitch:.015},walkable,sky:'#5685a6',fog:'#b7d3da',light:'#fff1d1',ambient:.85,weather:'none',water:true,landmarks:[
     {id:'round-building',name:'Seaside hotel',note:'Blue roof ribs and circular ornaments crown a white curved facade.',x:3.4,z:-17},
     {id:'quay',name:'Pale stone quay',note:'Violet edging and dark railings follow the harbor wall.',x:-9.5,z:-13},

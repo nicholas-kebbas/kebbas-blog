@@ -228,6 +228,34 @@ function cleyra(k:CityKit):CityLayout {
   k.box('timber',5.4,1.75,-1.9,1.45,.48,.12,-.1,-.16);
   k.box('timber',5.6,2.28,-1.9,1.2,.4,.12,.1,.12);
   for(let i=0;i<10;i++) {const x=4.9+(i%5)*.2; k.box('dark',x,1.75+(i>4?.5:0),-1.82,.035,.12,.018,0,i*.14);}
+  // Small rope lashings and carved tread ends make the grown-wood passage
+  // readable up close. The root rails retain their original open silhouette.
+  for(const side of [-1,1]) {
+    for(const z of [11,15,19]) {
+      for(let row=0;row<5;row++) torus(k,'cleyra-gilt',side*2.8,.7+row*.045,z,.12,.018,new THREE.Euler(Math.PI/2,0,0));
+      tube(k,'ow-bark',[[side*2.8,.92,z],[side*2.91,.8,z+.13],[side*2.9,.57,z+.12]],.025,8);
+    }
+    // Suspended garden lanterns are tucked beside the pavilions, away from the
+    // sanctuary sightline and the walking path.
+    const x=side*8.1,z=side<0?2:-4.6;
+    tube(k,'ow-bark',[[x+side*1.4,4.5,z],[x+side*.8,5.05,z],[x,4.8,z],[x,4.25,z]],.075,16);
+    for(let row=0;row<3;row++) torus(k,'cleyra-gilt',x+side*1.32,4.56+row*.06,z,.13,.02,new THREE.Euler(Math.PI/2,0,0));
+    k.lantern(x,3.9,z,'#e8d4aa');
+  }
+  for(let i=0;i<12;i++) {
+    const z=-5.5-(i+.5)*.375,y=(i+1)*.1;
+    for(const side of [-1,1]) {
+      k.box('ow-bark',side*2.44,y-.035,z,.06,.06,.29);
+      k.box('cleyra-gilt',side*2.28,y+.006,z,.055,.012,.18);
+    }
+  }
+  // The flat patterned path remains walkable: small inlaid leaves provide
+  // craft at eye level when looking down without adding collision clutter.
+  for(let i=0;i<14;i++) for(const side of [-1,1]) {
+    const z=9.6-i*1.02,x=side*3.9;
+    k.box('ow-bark',x,.012,z,.26,.015,.045,side*.6);
+    k.box('cleyra-gilt',x+side*.09,.013,z-.1,.045,.015,.24,side*.6);
+  }
   return {spawn:{x:0,z:16,yaw:0,pitch:.08},walkable,heightAt,
     landmarks:[{id:'landing',name:'Tree landing',note:'Grown-wood rails and blue-shingle pavilions.',x:0,z:8},{id:'gardens',name:'Cathedral gardens',note:'White and violet flowers frame the patterned sanctuary.',x:1,z:-3},{id:'sanctuary',name:'Sanctuary threshold',note:'A broad violet roof and curling gold ornament.',x:0,z:-11}],
     sky:'#b8c3b2',fog:'#b9b69b',light:'#fff1cc',ambient:.77,weather:'none'};
@@ -354,6 +382,32 @@ function blackMageVillage(k:CityKit):CityLayout {
   for(let i=0;i<42;i++) {
     const x=Math.sin(i*2.4)*(8+i%4*1.4),z=12-(i%17)*1.8;
     if(clearOfRoute(walkable,x,z,.5)) {leaf(k,x,.025,z,i,.3,.11,-.03,'ow-lilac');if(i%3===0) fern(k,x,z,.45,0,i);}
+  }
+
+  // The pond walk has visible bearer beams and handmade nail patterns; these
+  // sit flush with the existing boards and do not change the route height.
+  for(let i=0;i<34;i++) {
+    const z=1.3-i*.46;
+    for(const x of [4.65,7.02]) {
+      k.add(new THREE.CylinderGeometry(.025,.025,.008,6),'iron',x,.005,z);
+      if(i%6===0) k.box('ow-bark',x,-.32,z,.14,.34,.16);
+    }
+    if(i%6===0) k.box('ow-bark',5.85,-.34,z,3.45,.16,.17);
+  }
+  // Slender reeds grow in the far bank, leaving the source's small pond open.
+  for(let i=0;i<22;i++) {
+    const x=9.15+(i%4)*.38,z=-8.9+Math.floor(i/4)*.54,h=.5+(i%5)*.13;
+    if(!clearOfRoute(walkable,x,z,.6)) continue;
+    k.beam('ow-frond',[x,-.24,z],[x+.06,h,z+.04],.018);
+    leaf(k,x,.12,z,i*2.4,h*.7,.07,-1.1);
+    if(i%3===0) k.add(new THREE.CylinderGeometry(.035,.04,.18,6),'mage-thatch',x+.06,h-.03,z+.04);
+  }
+  for(const side of [-1,1]) {
+    // Knotted porch ties and carved grain distinguish the face-like hut from
+    // its low plaster neighbors without adding any visible answer labels.
+    for(let row=0;row<5;row++) torus(k,'mage-thatch-light',side*3.15,3.67+row*.05,-3.75,.18,.018,new THREE.Euler(Math.PI/2,0,0));
+    k.beam('ow-bark',[side*3.15,3.55,-3.75],[side*2.45,4.05,-4.35],.1);
+    for(let i=0;i<7;i++) k.box('mage-thatch-light',side*.68+(i%2?.13:-.13),2.45+i*.13,-4.07,.015,.11,.012,0,.14*side);
   }
 
   return {spawn:{x:0,z:14.8,yaw:0,pitch:.02},walkable,
@@ -520,6 +574,50 @@ function daguerreo(k:CityKit):CityLayout {
   k.beam('iron',[-8.7,1.7,3.8],[-8.4,2.5,4.1],.065);
   k.sphere('library-gold',-8.4,2.5,4.1,.12);
 
+  // Narrow joints, chipped edge courses and inset studs give the curved bridge
+  // scale without reducing its usable width or lifting the walking surface.
+  for(let i=0;i<bridge.length-1;i++) {
+    const a=bridge[i],b=bridge[i+1],length=Math.hypot(b[0]-a[0],b[2]-a[2]),yaw=Math.atan2(b[0]-a[0],b[2]-a[2]);
+    const steps=Math.ceil(length/.9);
+    for(let j=0;j<steps;j++) {
+      const t=(j+.5)/steps,x=THREE.MathUtils.lerp(a[0],b[0],t),z=THREE.MathUtils.lerp(a[2],b[2],t);
+      k.box('library-dark',x,.007,z,2.3,.012,.022,yaw);
+      for(const side of [-1,1]) k.add(new THREE.CylinderGeometry(.042,.042,.014,8),'library-gold',
+        x+Math.cos(yaw)*side*.96,.014,z-Math.sin(yaw)*side*.96);
+    }
+  }
+  for(const side of [-1,1]) {
+    // Paired hanging chains bring the vertical scale down toward the bridge.
+    // They are tucked beside the original gallery, not across the visitor.
+    const x=side*7.3,z=-5.5;
+    const postX=x+side*.85;
+    k.cylinder('library-stone',postX,1.9,z,.28,7.8,.22);
+    for(const yy of [-1.6,3.1,5.65]) k.cylinder('library-gold',postX,yy,z,.32,.1);
+    k.beam('library-gold',[postX,5.72,z],[x,5.72,z],.08);
+    k.beam('library-gold',[postX,5.13,z],[x,5.72,z],.045);
+    for(let link=0;link<12;link++) torus(k,'library-gold',x,5.7-link*.14,z,.085,.019,
+      new THREE.Euler(0,link%2?Math.PI/2:0,0),.65,1);
+    k.lantern(x,3.72,z,'#ffd08a');
+    const bx=side*9.3+.6,bz=-14.5;
+    // Two sloped page blocks and a dark gutter resolve the existing reading
+    // desk's book at close range. Lines are abstract, never copied text.
+    for(const pageSide of [-1,1]) {
+      k.box('book-sand',bx+pageSide*.19,1.085,bz,.37,.024,.53,0,pageSide*.13);
+      for(let line=0;line<7;line++) k.box('book-charcoal',bx+pageSide*.19,1.111,bz-.19+line*.06,
+        .24-line%3*.025,.006,.008);
+    }
+    k.box('library-wood',bx,1.115,bz,.016,.012,.55);
+  }
+  // Fine concentric tooling and interrupted radial marks reinforce the central
+  // platform's circular, water-worn character rather than adding furnishings.
+  for(let i=0;i<36;i++) {
+    const a=i*TAU/36;
+    if(i%5===0) continue;
+    k.box('library-gold',Math.sin(a)*4.65,.023,-7.5+Math.cos(a)*4.65,.035,.012,.16,a);
+    const x=Math.sin(a)*6.16,z=-7.5+Math.cos(a)*6.16;
+    k.box('library-dark',x,-.3,z,.025,.4,.08,a);
+  }
+
   return {spawn:{x:0,z:17,yaw:0,pitch:.03},walkable,
     landmarks:[{id:'bridge',name:'Library bridge',note:'A curved stone approach above dark water.',x:-2,z:8},{id:'platform',name:'The relief platform',note:'A circular landing faces the tall carved panel and book-lined galleries.',x:0,z:-7},{id:'lift',name:'Water machinery',note:'A patterned stone lift block sits in the side chamber.',x:-3,z:-4.5}],
     sky:'#151c20',fog:'#35413f',light:'#d4d4bd',ambient:1.0,weather:'none',indoor:true,water:true};
@@ -664,6 +762,46 @@ function branBal(k:CityKit):CityLayout {
     const a=i*TAU/12,x=Math.sin(a)*31,z=-8+Math.cos(a)*32;
     tube(k,'terra-dark',[[x,-12,z],[x*.85,4,z],[x*.8,18,z-2],[x*.95,31,z-4],[x*.85,49,z-9],[x*.7,75,z-15]],1.5+i%3*.4,36);
     tube(k,'terra-cyan',[[x*.9,2,z+.5],[x*.81,14,z-1.5],[x*.84,23,z-3]],.04);
+  }
+  // Fine pale sutures join the broad red/purple shell ribs. Their scale and
+  // restrained glow make the alien construction legible from the pond walk.
+  for(const [x,z,w,h] of [[5,-19,12,8],[16.8,3,8,6.3],[-15,-2,7.5,6]]) {
+    for(const side of [-1,1]) {
+      // Use the same centerline and radius as ribFacade's large side ribs.
+      // A fixed facade Z would detach these seams from the curved shell.
+      const rib=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x+side*w*.5,-.4,z+2.5),
+        new THREE.Vector3(x+side*w*.55,h*.5,z+2.4),
+        new THREE.Vector3(x+side*w*.36,h,z+2.2),
+      ]);
+      for(let row=0;row<5;row++) {
+        const t=(row+.75)/5,center=rib.getPointAt(t),tangent=rib.getTangentAt(t);
+        const front=new THREE.Vector3(0,0,1).addScaledVector(tangent,-tangent.z).normalize();
+        const around=new THREE.Vector3().crossVectors(tangent,front).normalize();
+        // The parent tube has seven radial sides: inset into its facet faces,
+        // rather than attaching to the circumscribed .85-radius circle.
+        const seam=[-.34,0,.34].map(a=>center.clone().addScaledVector(front,Math.cos(a)*.78)
+          .addScaledVector(around,Math.sin(a)*.78).toArray() as P);
+        tube(k,'terra-pale',seam,.025,8);
+        const bead=center.clone().addScaledVector(front,.83);
+        k.add(new THREE.IcosahedronGeometry(.055,0),'terra-cyan',bead.x,bead.y,bead.z);
+      }
+    }
+  }
+  // Shallow mineral plates stay outside the walking rectangles, following the
+  // existing pool bank rather than inventing a second luminous river.
+  for(let i=0;i<28;i++) {
+    const a=i*TAU/28,x=1+Math.sin(a)*6.62,z=-1.9+Math.cos(a)*8.62;
+    if(!clearOfRoute(walkable,x,z,.36)) continue;
+    k.add(new THREE.OctahedronGeometry(1,0),'terra-purple',x,.05,z,.34,.07,.22,new THREE.Euler(.07,a,.04));
+    k.beam('terra-pale',[x-Math.cos(a)*.21,.12,z+Math.sin(a)*.21],[x+Math.cos(a)*.21,.12,z-Math.sin(a)*.21],.018);
+  }
+  // Nested crown segments and short connective veins enrich the green gateway
+  // while its single green aperture remains the main focal shape.
+  for(const side of [-1,1]) for(let i=0;i<9;i++) {
+    const y=1+i*.49,x=gx+side*(2.53-.06*i);
+    k.add(new THREE.OctahedronGeometry(1,0),'terra-pale',x,y,gz+.34,.1,.19,.06,new THREE.Euler(0,0,side*.3));
+    tube(k,'terra-red',[[x,y,gz+.2],[x+side*.18,y+.13,gz+.13],[x+side*.28,y+.23,gz+.03]],.023,8);
   }
   return {spawn:{x:0,z:9.4,yaw:.35,pitch:.02},walkable,
     landmarks:[{id:'pond',name:'The luminous pond',note:'Cold cyan water lies within purple ribbed banks.',x:-7.6,z:3},{id:'gate',name:'The green gate',note:'Swept horns and pale ribs surround the brilliant green force field.',x:-7.7,z:-13.4},{id:'hall',name:'Meeting-hall glimpse',note:'A singular luminous stone beyond the opposite bank.',x:9,z:-6}],

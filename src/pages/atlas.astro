@@ -23,7 +23,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
           <div class="atlas-world-filter"><label for="atlas-game">Choose your worlds</label><select id="atlas-game" name="game"><option value="all">All worlds · mixed expedition</option>{GAMES.map(game => <option value={game.id}>{game.name}</option>)}</select></div>
           <button class="atlas-primary" type="submit" data-atlas-start disabled>Start exploring <span aria-hidden="true">✧</span></button>
         </form>
-        <p class="atlas-launch-note" data-atlas-rounds>5 locations · one guess each · take your time</p>
+        <p class="atlas-launch-note" data-atlas-rounds>5 locations · guess or skip · take your time</p>
         <p class="atlas-save-note" data-journal-save-status role="status">Opening your journal…</p>
         <noscript><p class="atlas-noscript">Enable JavaScript to explore the 3D worlds and play.</p></noscript>
       </div>
@@ -36,7 +36,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
       <section class="atlas-how" aria-label="How to play">
         <div><span class="atlas-step">01</span><p><strong>Arrive somewhere.</strong><span>A familiar place, without its name.</span></p></div>
         <div><span class="atlas-step">02</span><p><strong>Follow your memory.</strong><span>Walk, look around, find the landmarks.</span></p></div>
-        <div><span class="atlas-step">03</span><p><strong>Name that city.</strong><span>Search the atlas. Lock in your guess.</span></p></div>
+        <div><span class="atlas-step">03</span><p><strong>Name that city.</strong><span>Make a guess, or skip and keep exploring.</span></p></div>
       </section>
     </main>
     <footer class="atlas-colophon">
@@ -52,12 +52,12 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
         <div class="atlas-round-heading"><p data-atlas-progress>Round 1 of 5</p><h2 id="atlas-round-title">Somewhere familiar</h2></div>
         <button class="atlas-quiet" data-atlas-exit type="button" autofocus>Leave expedition</button>
       </header>
-      <div class="atlas-loading" data-atlas-loading role="status"><span class="atlas-loading-star" aria-hidden="true">✧</span><p data-alexandria-loading>Finding your next destination…</p><button class="atlas-primary" data-atlas-retry type="button" hidden>Try this world again</button></div>
+      <div class="atlas-loading" data-atlas-loading role="status"><span class="atlas-loading-star" aria-hidden="true">✧</span><p data-alexandria-loading>Finding your next destination…</p><button class="atlas-primary" data-atlas-retry type="button" hidden>Try this world again</button><button class="atlas-quiet" data-atlas-error-skip data-atlas-skip type="button" hidden>Skip this location →</button></div>
       <span class="atlas-crosshair" aria-hidden="true"></span>
       <div class="atlas-explore-ui" data-atlas-explore hidden>
         <aside class="atlas-mystery"><span class="atlas-eyebrow" data-alexandria-location>Trust your memory</span><p data-alexandria-note>What feels familiar?</p></aside>
-        <div class="atlas-actions"><button class="atlas-primary" data-atlas-guess type="button">Make a guess</button><button class="atlas-quiet" data-alexandria-reset type="button">Reset view</button></div>
-        <div class="atlas-help" id="atlas-instructions"><span class="atlas-desktop-help">Drag to look · WASD to walk · Arrow keys to move & turn</span><span class="atlas-touch-help">Left thumb to walk. Right thumb to look.</span></div>
+        <div class="atlas-actions"><button class="atlas-primary" data-atlas-guess type="button">Make a guess</button><button class="atlas-quiet atlas-skip" data-atlas-skip type="button">Skip this location <span aria-hidden="true">→</span></button></div>
+        <div class="atlas-help" id="atlas-instructions"><span class="atlas-desktop-help">Drag to look · WASD to walk · Arrow keys to move & turn</span><span class="atlas-touch-help">Left thumb to walk. Right thumb to look.</span><button class="atlas-reset" data-alexandria-reset type="button">Reset view</button></div>
         <div class="atlas-touch-controls" role="group" aria-label="Explore the mystery world">
           <div class="atlas-thumb"><div class="atlas-stick" data-fp-stick="move" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Walk. Drag to move, or use WASD or arrow keys."><span class="atlas-stick-knob" aria-hidden="true">＋</span></div><span>Walk</span></div>
           <div class="atlas-thumb"><div class="atlas-stick" data-fp-stick="look" tabindex="0" role="group" aria-roledescription="joystick" aria-label="Look. Drag to turn, or use arrow keys."><span class="atlas-stick-knob" aria-hidden="true">◎</span></div><span>Look</span></div>
@@ -69,7 +69,7 @@ const playable = DESTINATIONS.filter(destination => destination.playable);
         <input id="atlas-search" data-atlas-search type="search" placeholder="A place you remember…" autocomplete="off" spellcheck="false" />
         <p class="atlas-answer-count" data-atlas-answer-count role="status"></p>
         <div class="atlas-answer-list" data-atlas-answers role="group" aria-label="Possible cities"></div>
-        <footer><p data-atlas-selection>Select a city to make your guess.</p><button class="atlas-primary" data-atlas-lock type="button" disabled>Lock in guess</button></footer>
+        <footer><p data-atlas-selection>Select a city to make your guess.</p><div class="atlas-choice-actions"><button class="atlas-quiet" data-atlas-skip type="button">Skip this location</button><button class="atlas-primary" data-atlas-lock type="button" disabled>Lock in guess</button></div></footer>
       </section>
       <section class="atlas-reveal" data-atlas-reveal aria-labelledby="atlas-reveal-title" hidden>
         <p class="atlas-eyebrow" data-atlas-verdict></p><p class="atlas-reveal-game" data-atlas-reveal-game></p><h2 id="atlas-reveal-title" data-atlas-reveal-title></h2>

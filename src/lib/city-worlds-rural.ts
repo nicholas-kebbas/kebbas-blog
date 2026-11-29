@@ -135,7 +135,19 @@ function dali(k: CityKit): CityLayout {
     k.box('timber', x + dx * (r + 0.15), 4.2, z + dz * (r + 0.15), 1.6, 0.6, 0.15, a);
     for (const s of [-1, 1]) {
       const angle = a + s * 0.65;
-      k.window(x + Math.sin(angle) * (r - 0.03), 1.8, z + Math.cos(angle) * (r - 0.03), 0.85, 1.6, angle, false);
+      const wx = x + Math.sin(angle) * (r - 0.03), wz = z + Math.cos(angle) * (r - 0.03);
+      k.window(wx, 1.8, wz, 0.85, 1.6, angle, false);
+      // Open, slatted shutters cast small shadows on the deep curved plaster.
+      // Their uneven angles are construction detail, not a new facade type.
+      for (const shutterSide of [-1, 1]) {
+        const shutterYaw = angle + shutterSide * 0.48;
+        const sx = wx + Math.cos(angle) * shutterSide * 0.66 + Math.sin(angle) * 0.09;
+        const sz = wz - Math.sin(angle) * shutterSide * 0.66 + Math.cos(angle) * 0.09;
+        for (let slat = 0; slat < 7; slat++) k.box('timber', sx, 1.96 + slat * 0.19, sz, 0.43, 0.15, 0.065, shutterYaw);
+        for (const brace of [-0.17, 0.17]) k.box('darkStone', sx + Math.cos(shutterYaw) * brace, 2.53,
+          sz - Math.sin(shutterYaw) * brace, 0.035, 1.4, 0.06, shutterYaw);
+      }
+      k.box('stone', wx + Math.sin(angle) * 0.2, 1.62, wz + Math.cos(angle) * 0.2, 1.42, 0.18, 0.62, angle);
     }
     for (let course = 0; course < 2; course++) {
       for (let i = 0; i < 16; i++) {
@@ -174,6 +186,17 @@ function dali(k: CityKit): CityLayout {
       wornBlock(k, 'stone', x + dx * (r + 0.2) + Math.cos(a) * lx, yy, z + dz * (r + 0.2) - Math.sin(a) * lx, 0.4, 0.42, 0.3, n, a);
     }
     k.sphere('foliage', x - dx * 0.2 + Math.cos(a) * 3.8, 0.4, z + Math.sin(a) * 3.8, 1.25, 0.5, 0.7);
+    // Short projecting brackets and round wooden signs sit high beside the
+    // doorways. No legible name reveals the answer in the guessing mode.
+    if (cottageIndex < 3) {
+      const sx = x + dx * (r + 0.62) + Math.cos(a) * 1.48;
+      const sz = z + dz * (r + 0.62) - Math.sin(a) * 1.48;
+      k.beam('iron', [sx - dx * 0.65, 3.7, sz - dz * 0.65], [sx + dx * 0.42, 3.7, sz + dz * 0.42], 0.065);
+      k.beam('iron', [sx - dx * 0.65, 3.26, sz - dz * 0.65], [sx + dx * 0.25, 3.7, sz + dz * 0.25], 0.045);
+      k.add(new THREE.CylinderGeometry(0.48, 0.48, 0.1, 24), 'timber', sx + dx * 0.22, 3.06, sz + dz * 0.22,
+        1, 1, 1, new THREE.Euler(Math.PI / 2, a, 0, 'YXZ'));
+      ring(k, 'iron', sx + dx * 0.22, 3.61, sz + dz * 0.22, 0.075, 0.02, true);
+    }
   }
   // The mill belongs to the lane's enclosure. It is not an isolated field tower.
   const mx = -5.1, mz = -20.5;
@@ -356,6 +379,23 @@ function estoGaza(k: CityKit): CityLayout {
     k.box('esto-stone', 11.35, 7.48, z, 0.42, 0.5, 0.6);
     k.sphere('esto-snow', 12.1, 8.35, z + 0.3, 0.66, 0.14, 1.1);
   }
+  // Closely spaced cornice joints and tapering ice make the sheltered, snowy
+  // colonnade read at walking height. Ice hangs off route, below the snow caps.
+  for (let i = 0; i < 54; i++) {
+    const z = -10.1 + i * 0.53, h = 0.22 + (i % 7) * 0.095;
+    k.box('esto-shadow', 11.42, 7.92, z, 0.025, 0.43, 0.024);
+    if (i % 3 !== 0) k.add(new THREE.ConeGeometry(0.035 + i % 3 * 0.012, h, 5), 'esto-snow', 11.4,
+      7.59 - h / 2, z + 0.12, 1, 1, 1, new THREE.Euler(Math.PI, 0, 0));
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = 0.5 + i * (Math.PI * 2 - 1) / 15;
+    const x = -19 + Math.cos(a) * 6.8, z = -5 + Math.sin(a) * 6.8;
+    for (const side of [-1, 1]) k.beam('esto-shadow', [x - Math.sin(a) * side * 0.12, 2.55, z + Math.cos(a) * side * 0.12],
+      [x - Math.sin(a) * side * 0.12, 3.36, z + Math.cos(a) * side * 0.12], 0.025);
+    const h = 0.2 + i % 4 * 0.07;
+    k.add(new THREE.ConeGeometry(0.04, h, 5), 'esto-snow', x + Math.cos(a) * 0.19, 3.44 - h / 2,
+      z + Math.sin(a) * 0.19, 1, 1, 1, new THREE.Euler(Math.PI, 0, 0));
+  }
   // Low side rails follow the actual stair rise, leaving its four-meter width.
   for (const z of [-7.3, -2.7]) {
     for (let i = 3; i < 8; i++) {
@@ -519,6 +559,33 @@ function condePetie(k: CityKit): CityLayout {
   const awning = new THREE.PlaneGeometry(4.8, 3, 12, 6), ap = awning.getAttribute('position');
   for (let i = 0; i < ap.count; i++) ap.setZ(i, Math.sin((ap.getX(i) / 4.8 + 0.5) * Math.PI) * -0.3 + Math.cos(ap.getY(i) * 3) * 0.04);
   awning.computeVertexNormals(); k.add(awning, 'conde-cloth', 10.6, 6.6, -20.9, 1, 1, 1, new THREE.Euler(-Math.PI / 2, 0, 0));
+  // Basket weave, counter joinery and the awning's tied fringe make this feel
+  // like a working stall within the stone enclosure, without expanding it.
+  for (const [bx, bz] of [[9.2, -20.3], [11.8, -20.4], [-11.5, -17.2]]) {
+    const by = 3.82;
+    k.cylinder('conde-ochre', bx, by + 0.24, bz, 0.4, 0.48, 0.52);
+    for (let row = 0; row < 6; row++) ring(k, 'timber', bx, by + row * 0.075, bz, 0.4 + row * 0.02, 0.022);
+    for (let rib = 0; rib < 18; rib++) {
+      const a = rib * Math.PI / 9;
+      k.beam('conde-carving', [bx + Math.sin(a) * 0.4, by, bz + Math.cos(a) * 0.4],
+        [bx + Math.sin(a) * 0.51, by + 0.46, bz + Math.cos(a) * 0.51], 0.025);
+    }
+  }
+  for (let i = 0; i < 19; i++) {
+    const x = 8.33 + i * 0.25, sag = Math.sin((x - 8.2) / 4.8 * Math.PI) * -0.3;
+    k.beam('conde-cloth', [x, 6.6 + sag, -19.39], [x, 6.36 + sag - i % 3 * 0.035, -19.35], 0.055, 0.035);
+  }
+  for (let i = 0; i < 11; i++) {
+    const x = 8.84 + i * 0.36;
+    k.box('conde-ochre', x, 3.07, -18.38, 0.018, 1.2, 0.024);
+    for (const y of [2.62, 3.58]) k.box('iron', x, y, -18.36, 0.035, 0.035, 0.025);
+  }
+  for (const side of [-1, 1]) {
+    const sx = side * 10.2;
+    k.beam('iron', [sx, 7.2, -11], [sx, 5.35, -11], 0.035);
+    k.beam('timber', [side * 12.2, 7.3, -11], [sx, 7.3, -11], 0.14);
+    k.beam('timber', [side * 12.2, 6.45, -11], [sx, 7.3, -11], 0.09);
+  }
   for (let i = 0; i < 12; i++) wornBlock(k, 'conde-carving', -5.8 + i * 1.05, 2.75, -19.5, 1.05, 0.7, 0.65, i);
   for (const x of [-6.8, 6.8]) tube(k, 'conde-root', [V(x, 2.4, -19), V(x * 1.2, 6.3, -18), V(x * 0.7, 10.5, -16), V(0, 11.7, -15)], 0.52);
   k.box('conde-stone', 0, 0.25, 24.5, 5.7, 0.5, 0.7);
@@ -678,6 +745,25 @@ function madainSari(k: CityKit): CityLayout {
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
     k.beam('madain-mural', [Math.sin(a) * 0.7, 0.03, -14 + Math.cos(a) * 0.7], [Math.sin(a) * 1.65, 0.03, -14 + Math.cos(a) * 1.65], 0.035, 0.025);
+  }
+  // Interruptions in the radial stonework and shallow circular border reliefs
+  // echo the ruined fountain's grammar. These are original abstract carvings;
+  // they do not invent readable inscriptions or new Eidolon iconography.
+  for (let i = 0; i < 30; i++) {
+    const a = i * Math.PI / 15, inner = 2.15 + i % 3 * 0.1;
+    if (i % 7 === 2) continue;
+    k.beam('madain-rust', [Math.sin(a) * inner, 0.018, -14 + Math.cos(a) * inner],
+      [Math.sin(a + 0.02) * 5.1, 0.018, -14 + Math.cos(a + 0.02) * 5.1], 0.02, 0.014);
+    const x = Math.sin(a) * 10.52, z = -14 + Math.cos(a) * 10.52;
+    if (!safeMargin(walkable, x, z, 0.65)) continue;
+    uprightOval(k, 'madain-rust', x, 1.9 + i % 3 * 0.2, z, 0.38, 0.38, a);
+    for (const side of [-1, 1]) k.box('madain-edge', x + Math.cos(a) * side * 0.48, 1.9 + i % 3 * 0.2,
+      z - Math.sin(a) * side * 0.48, 0.16, 0.16, 0.05, a, Math.PI / 4);
+  }
+  for (const side of [-1, 1]) for (let i = 0; i < 14; i++) {
+    const z = -4.3 + i * 0.88, x = side * 2.48;
+    // Surface-attached chips catch the light without narrowing the passage.
+    k.box('madain-dark', x, 1.4 + Math.sin(i * 1.3) * 0.55, z, 0.028, 0.12 + i % 3 * 0.05, 0.4, 0, side * 0.22);
   }
   k.box('madain-stone', 0, 0.55, 23.6, 17, 1.1, 0.8);
   return { spawn: { x: 0, z: 21, yaw: 0, pitch: 0.04 }, walkable, sky: '#b7b4bc', fog: '#c0ac8c', light: '#ffe1a7', ambient: 1.15, weather: 'dust', landmarks: [

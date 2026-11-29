@@ -7,10 +7,10 @@ A standalone place-guessing game at `/atlas/`, added November 29, 2026. The pers
 - 18 compact, first-person world vignettes: twelve FFIX locations, plus Narshe (FFVI), Midgar (original FFVII), Balamb (FFVIII), Luca (FFX), Bale (The Legend of Dragoon), and the Kingdom of Zeal (Chrono Trigger).
 - 73 searchable answer choices across those seven games. The remaining 55 entries are answer choices, not yet explorable scenes.
 - A mixed expedition draws five different games before repeating any game. A single-game expedition contains up to five built locations; six games currently have one built location each.
-- One locked guess per round. Correct answers earn 1,000 points; incorrect answers earn zero. There is no timer or speed bonus.
-- The city, game and landmark notes are withheld until the guess is committed. Then the answer and its recognition cues appear; the final score summarizes all guesses.
+- One locked guess per round, or **Skip this location** to move straight to the next world. Skipping is available while exploring, in the answer picker and after a load error. Correct answers earn 1,000 points; incorrect answers earn zero. Skips create no guess and contribute no possible points. There is no timer or speed bonus.
+- The city, game and landmark notes are withheld until the guess is committed. Then the answer and its recognition cues appear; the final summary lists guesses and skipped places separately. An entirely skipped expedition shows “Just exploring” instead of a misleading 0/0 score.
 - Desktop: drag to look, WASD to walk, arrow keys to move and turn. Phone: separate analog walk/look pads. Search and reveal panels pause movement. Escape closes the answer panel first, then leaves the expedition.
-- No accounts, server, leaderboard, telemetry, external API or stored player history. A refresh or leaving ends the local expedition. This client-side game is casual: source inspection can reveal the answers; no anti-cheat claim is made.
+- A guest journal at `/atlas/progress/` stores explored and correctly matched locations in this browser. A successful rendered frame records a visit; skipping preserves that visit as “Explored · no guess,” while a failed world does not receive visit credit. Leaving or refreshing ends the active expedition, but saved visits and guesses persist. Account sync is implemented behind configuration gates and remains disabled until the owner configures and verifies Supabase and email delivery. There is no leaderboard or telemetry. This client-side game is casual: source inspection can reveal the answers; no anti-cheat claim is made.
 
 ## Fidelity and scope
 
@@ -18,6 +18,7 @@ These are original fan interpretations, not extracted game maps or complete citi
 
 Reference records:
 
+- [Skip controls and November 29 world detail pass](detail-pass-2026-11-29.md)
 - [Catalogue, naming and answer-only scope](catalog-sources.md)
 - [Narshe, Midgar and Balamb](ff678.md)
 - [Luca, Bale and Zeal](spira-dragoon-zeal.md)
@@ -37,4 +38,4 @@ Before marking another location playable, research its particular game/version, 
 
 `npm test` covers game selection, no repeated destinations, 1,000-point scoring contract, search normalization, finite scene geometry, actual supporting floors, connected bounded routes, entry landmark visibility at desktop and phone aspect ratios, and resource disposal. The original Alexandria castle visibility regression remains in place.
 
-`npm run build` produces the static page. Browser review covers start, hidden identity, walking, search without movement, one committed guess, correct and incorrect reveals, next round, results, replay, exit, and phone control/panel layout. GPU errors before a guess allow retry; errors after a committed guess preserve the reveal and Next action. No physical-handset performance or exact game-map fidelity is implied by these checks.
+`npm run build` produces the static page. Browser review covers start, hidden identity, walking, search without movement, one committed guess, correct and incorrect reveals, skip from world and answer panels, all-skipped and mixed results, next round, replay, exit, and phone control/panel layout. GPU errors before a guess allow retry; errors after a committed guess preserve the reveal and Next action. No physical-handset performance or exact game-map fidelity is implied by these checks.
