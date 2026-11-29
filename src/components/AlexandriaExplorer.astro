@@ -1,0 +1,33 @@
+<dialog class="alexandria-explorer" data-alexandria-dialog aria-labelledby="alexandria-title" aria-describedby="alexandria-instructions">
+  <div class="alexandria-view" data-alexandria-view tabindex="0" role="group" aria-label="First-person view of Alexandria"></div>
+  <div class="alexandria-entry" aria-hidden="true"></div>
+  <div class="alexandria-shade" aria-hidden="true"></div>
+  <header class="alexandria-header">
+    <a class="alexandria-signature" href="mailto:nickkebbas@gmail.com">Nick <span>Kebbas</span></a>
+    <div class="alexandria-heading"><p>A little escape / 01</p><h2 id="alexandria-title">Alexandria</h2></div>
+    <button class="alexandria-exit" data-alexandria-exit autofocus>Back to site <span aria-hidden="true">×</span></button>
+  </header>
+  <div class="alexandria-loading" data-alexandria-loading role="status">Opening Alexandria…</div>
+  <span class="alexandria-reticle" aria-hidden="true"></span>
+  <aside class="alexandria-discovery" aria-live="polite" aria-atomic="true">
+    <span class="alexandria-location" data-alexandria-location>The lantern court</span>
+    <p data-alexandria-note>Follow the bridge. Take the long way home.</p>
+  </aside>
+  <footer class="alexandria-footer">
+    <div class="alexandria-help" id="alexandria-instructions">
+      <span>Drag to look around.</span>
+      <span><kbd>WASD</kbd> to walk · <kbd>← →</kbd> to turn · <kbd>Esc</kbd> to return</span>
+    </div>
+    <div class="alexandria-controls" role="group" aria-label="Explore Alexandria">
+      <button data-fp-action="turn-left" aria-label="Turn left">↶</button>
+      <div class="alexandria-dpad">
+        <button data-fp-action="forward" aria-label="Walk forward">↑</button>
+        <button data-fp-action="left" aria-label="Step left">←</button>
+        <button data-fp-action="backward" aria-label="Walk backward">↓</button>
+        <button data-fp-action="right" aria-label="Step right">→</button>
+      </div>
+      <button data-fp-action="turn-right" aria-label="Turn right">↷</button>
+    </div>
+    <button class="alexandria-reset" data-alexandria-reset>Back to the courtyard <span aria-hidden="true">↗</span></button>
+  </footer>
+</dialog>

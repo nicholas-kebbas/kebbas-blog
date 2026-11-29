@@ -1,5 +1,7 @@
 # Little escapes — November 28, 2026
 
+Follow-up prototype: Alexandria now branches into the [first-person direction check](./alexandria-first-person.md). The implementation below remains in place for the other 25 scenes; its original Alexandria route is retained as historical data.
+
 Every one of the 26 visual scenes has an opt-in, short playable walk. “Enter this world” pins the nearest scene and opens a full-screen native dialog. The original, code-drawn lantern traveler follows a small authored path through each painting; the abstract scenes get a foreground light path. This is a 2.5D excursion, not an open-world reconstruction of Final Fantasy IX.
 
 ## Controls and continuity

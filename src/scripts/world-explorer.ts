@@ -1,6 +1,7 @@
 import { LAST_SCENE_INDEX, SCENES } from "../lib/scenes";
 import { WORLD_ROUTES } from "../lib/worlds";
 import { nearestRouteDistance, pointAtDistance, routeLength, stepAlongRoute } from "../lib/world-navigation";
+import { openAlexandria } from './alexandria-explorer';
 
 const dialog = document.querySelector<HTMLDialogElement>("[data-world-dialog]")!;
 const enter = document.querySelector<HTMLButtonElement>("[data-world-enter]")!;
@@ -39,6 +40,14 @@ let restoreScroll = true;
 let previousFocus: HTMLElement | null = null;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 const directionKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
+
+function updateEntryLabel(progress: number) {
+  const firstPerson = SCENES[Math.round(progress * LAST_SCENE_INDEX)]?.id === 'alexandria';
+  enter.querySelector('[data-world-enter-label]')!.textContent = firstPerson ? 'Step into Alexandria' : 'Enter this world';
+  enter.querySelector('[data-world-enter-detail]')!.textContent = firstPerson ? 'First-person preview' : 'A little escape';
+}
+window.addEventListener('observatory:scroll', ((event: CustomEvent<{ progress: number }>) => updateEntryLabel(event.detail.progress)) as EventListener, options);
+updateEntryLabel(Number(root.dataset.scrollProgress || 0));
 
 function tellGallery(index: number | null) {
   window.dispatchEvent(new CustomEvent("observatory:explore", { detail: { sceneIndex: index } }));
@@ -181,6 +190,8 @@ function prepareWorld(index: number) {
 }
 enter.addEventListener("click", () => {
   if (dialog.open) return;
+  const selected = Math.round(Number(root.dataset.scrollProgress || 0) * LAST_SCENE_INDEX);
+  if (SCENES[selected]?.id === 'alexandria') { openAlexandria(enter); return; }
   previousFocus = document.activeElement as HTMLElement | null;
   savedScroll = window.scrollY;
   restoreScroll = true;
@@ -192,7 +203,12 @@ enter.addEventListener("click", () => {
   prepareWorld(index);
 }, options);
 dialog.querySelector("[data-world-exit]")!.addEventListener("click", () => dialog.close(), options);
-dialog.querySelector("[data-world-next]")!.addEventListener("click", () => prepareWorld(sceneIndex + 1), options);
+dialog.querySelector("[data-world-next]")!.addEventListener("click", () => {
+  if (SCENES[(sceneIndex + 1) % SCENES.length].id === 'alexandria') {
+    dialog.addEventListener('close', () => openAlexandria(enter), { once: true });
+    dialog.close();
+  } else prepareWorld(sceneIndex + 1);
+}, options);
 dialog.addEventListener("close", () => {
   stopWalking();
   imageRequest++;

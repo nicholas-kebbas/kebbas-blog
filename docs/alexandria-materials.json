@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-29T02:35:32.107270+00:00",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "licenseVerified": true,
+  "usage": "Downloaded public CC0 asset files, self-hosted for Alexandria first-person scene. No remote API at runtime.",
+  "credit": "Textures by Poly Haven artists, CC0; asset discovery powered by Poly Haven public API.",
+  "mapPolicy": "Color sRGB. OpenGL tangent-space normals and packed AO/roughness/metalness linear. No asset image edits or resampling.",
+  "totalBytes": 18610723,
+  "assets": [
+    {
+      "slot": "stone",
+      "asset": "stone_tile_wall",
+      "title": "Stone Tile Wall",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "source": "https://polyhaven.com/a/stone_tile_wall",
+      "metadata": "https://api.polyhaven.com/files/stone_tile_wall",
+      "resolution": "2k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/stone-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_tile_wall/stone_tile_wall_diff_2k.jpg",
+          "bytes": 2609809,
+          "sha256": "755ee69100b468895a3f76b97657735f27424671ffe0a9b47f24fedba4d05cde",
+          "sourceMd5": "7c5cce498a17071db4b1219dda2b8d32",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/stone-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_tile_wall/stone_tile_wall_nor_gl_2k.jpg",
+          "bytes": 2654994,
+          "sha256": "cdb3aba5ddf704f59d0540834e42995940a7cc6228a8059596847b2bf79aebf0",
+          "sourceMd5": "0c43d22efd9bf28b5583ef28af6e4826",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/stone-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_tile_wall/stone_tile_wall_arm_2k.jpg",
+          "bytes": 1168576,
+          "sha256": "78e9982dbb07b14bb85c41e000612a24460135cd87cc78a88a4359a6ad1eb3d8",
+          "sourceMd5": "52cc99e9ce86e663a583cb3990be015c",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ],
+      "selectionNote": "Neutral light-gray rectangular ashlar, chosen after comparing three official thumbnails to replace warm multicolor rubble. Restrained surface weathering and regular shallow joints."
+    },
+    {
+      "slot": "paving",
+      "asset": "cobblestone_floor_03",
+      "title": "Cobblestone Floor 03",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/cobblestone_floor_03",
+      "metadata": "https://api.polyhaven.com/files/cobblestone_floor_03",
+      "resolution": "2k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/paving-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_diff_2k.jpg",
+          "bytes": 2104557,
+          "sha256": "8cf0a52addc7914b78994ff41f6317955d5b4b09d7d45bd7fc71b72e3450bee6",
+          "sourceMd5": "6cffb23576480d8de7feccea69fdcfd8",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/paving-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_nor_gl_2k.jpg",
+          "bytes": 1630942,
+          "sha256": "11fecd2146fcdb64b69d1b8f27021369eb28c59c9294b47a5aea4bc2f3db7606",
+          "sourceMd5": "acfe5eff7a40dc86f607c923f85126f4",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/paving-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_arm_2k.jpg",
+          "bytes": 540210,
+          "sha256": "93bc088d038e2ecd9e3975d69b7e8bf306ccacad1affe99afdce343167fae283",
+          "sourceMd5": "edb3524da3da2827da2c3af36aae650f",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ]
+    },
+    {
+      "slot": "slate",
+      "asset": "roof_slates_02",
+      "title": "Roof Slates 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/roof_slates_02",
+      "metadata": "https://api.polyhaven.com/files/roof_slates_02",
+      "resolution": "1k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/slate-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_diff_1k.jpg",
+          "bytes": 515626,
+          "sha256": "de3d2729ab385c5f7dd7106d3b435c737f6d2c3ea8883cea37de53cec2a34867",
+          "sourceMd5": "d7683ac63f6d46159790186f2e19919f",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/slate-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_nor_gl_1k.jpg",
+          "bytes": 763206,
+          "sha256": "32be0c0ba1565856156a315dc98a773d72f1a03415930657b8a8ad62bf60c1bf",
+          "sourceMd5": "e661093ac3305df7de9159ad07ef5f75",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/slate-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_arm_1k.jpg",
+          "bytes": 224234,
+          "sha256": "a43d670bb04a70d32502e8b976b0cb97dd975ccab04b8a612ac6543f2b89ad2a",
+          "sourceMd5": "2727e9ad576a3d22c90a6936346161c0",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ]
+    },
+    {
+      "slot": "timber",
+      "asset": "medieval_wood",
+      "title": "Medieval Wood",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/medieval_wood",
+      "metadata": "https://api.polyhaven.com/files/medieval_wood",
+      "resolution": "1k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/timber-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_diff_1k.jpg",
+          "bytes": 747216,
+          "sha256": "66a36635dc3f2db696dbb6939b1d4f86c0b666c898c1b55c6b5d6d9f1896b43e",
+          "sourceMd5": "6c464ccb8e5dc5b1ab1b93c05dcc4a8c",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/timber-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_nor_gl_1k.jpg",
+          "bytes": 827061,
+          "sha256": "90b0ce551282d55830497397edad9b0c3ea690728483de45b7df13eb0850df01",
+          "sourceMd5": "f392a90a1e5155b0cfdc0c9534275594",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/timber-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_arm_1k.jpg",
+          "bytes": 170315,
+          "sha256": "0b1f8d9cef2b2b23d1e2b4d5c2322a1e0cd62ff6193cf5a819301266cc0a5734",
+          "sourceMd5": "f556e1bff61e9889ad77f6d8a4d69ca0",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ]
+    },
+    {
+      "slot": "plaster",
+      "asset": "white_plaster_02",
+      "title": "White Plaster 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/white_plaster_02",
+      "metadata": "https://api.polyhaven.com/files/white_plaster_02",
+      "resolution": "1k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/plaster-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg",
+          "bytes": 527219,
+          "sha256": "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23",
+          "sourceMd5": "7b10c2686bcfd76d1f309a20fd06b57e",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/plaster-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg",
+          "bytes": 652310,
+          "sha256": "eb572ca3630d5bfde72e2601b1f02412da23ca005cd19384dced8690be4cb783",
+          "sourceMd5": "55fc03203ebf1dc703a380fde93ff502",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/plaster-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_arm_1k.jpg",
+          "bytes": 191017,
+          "sha256": "2bb1115821715dfd8bbd1c5a294a5bb43b97d5c46b1aa8aa8f744bcaf5eeeb10",
+          "sourceMd5": "4a5a080e2421fac4fa602680bef4c8b1",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ],
+      "selectionNote": "Neutral warm white plaster with fine surface grain, selected after thumbnail inspection to avoid broad moss coloration across building facades and cornices."
+    },
+    {
+      "slot": "rock",
+      "asset": "rock_face",
+      "title": "Rock Face",
+      "authors": {
+        "Greg Zaal": "Photography",
+        "Dario Barresi": "Processing"
+      },
+      "source": "https://polyhaven.com/a/rock_face",
+      "metadata": "https://api.polyhaven.com/files/rock_face",
+      "resolution": "1k",
+      "maps": [
+        {
+          "type": "color",
+          "file": "public/images/alexandria-materials/rock-color.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_diff_1k.jpg",
+          "bytes": 732721,
+          "sha256": "cce4b50517161264bdef196f5e247e328ca3739083cd6044ad3cc54d88cb82e2",
+          "sourceMd5": "220c637db6056b45e7c0a17e6ed8514e",
+          "colorspace": "sRGB",
+          "channels": null
+        },
+        {
+          "type": "normal",
+          "file": "public/images/alexandria-materials/rock-normal.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_gl_1k.jpg",
+          "bytes": 1139857,
+          "sha256": "e2682e1286c8b6aca7e01ba7b8fe1726cb6606042b9ee70d097aa67470d410ef",
+          "sourceMd5": "0d244b69a346db78f06c7b76510bb640",
+          "colorspace": "linear",
+          "channels": null
+        },
+        {
+          "type": "arm",
+          "file": "public/images/alexandria-materials/rock-arm.jpg",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_arm_1k.jpg",
+          "bytes": 458661,
+          "sha256": "3a0fce8658ba2bac6690f68e79630c16e004f1676c1588ef4d54906fc3907616",
+          "sourceMd5": "c50427671b20794a93864f0602fbbd32",
+          "colorspace": "linear",
+          "channels": {
+            "r": "ambient occlusion",
+            "g": "roughness",
+            "b": "metalness"
+          }
+        }
+      ]
+    },
+    {
+      "slot": "environment",
+      "asset": "qwantani_dusk_1_puresky",
+      "title": "Qwantani Dusk 1 (Pure Sky)",
+      "authors": {
+        "Greg Zaal": "Photography",
+        "Jarod Guest": "Processing"
+      },
+      "source": "https://polyhaven.com/a/qwantani_dusk_1_puresky",
+      "metadata": "https://api.polyhaven.com/files/qwantani_dusk_1_puresky",
+      "resolution": "1k",
+      "purpose": "HDRI image-based lighting and reflections only; not displayed as sky background.",
+      "maps": [
+        {
+          "type": "radiance environment",
+          "file": "public/images/alexandria-materials/sky.hdr",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_dusk_1_puresky_1k.hdr",
+          "bytes": 952192,
+          "sha256": "0eadb9f1293864bb48680ae8012dff8f22b55228ac30eafd7d63a32a374a61eb",
+          "sourceMd5": "cb1f0fbae91740c0379ec1a5d646df74",
+          "colorspace": "linear radiance"
+        }
+      ]
+    }
+  ]
+}
