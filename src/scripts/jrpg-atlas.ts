@@ -51,7 +51,7 @@ function stopWorld() {
 function updateRoundCount() {
   const available = DESTINATIONS.filter(item => item.playable && (filter.value === 'all' || item.gameId === filter.value)).length;
   const count = Math.min(5, available);
-  element('rounds').textContent = `${count} ${count === 1 ? 'location' : 'locations'} · guess or skip · take your time`;
+  element('rounds').textContent = `${count} ${count === 1 ? 'round' : 'rounds'}`;
   start.disabled = !count;
 }
 function showError() {
@@ -63,7 +63,7 @@ function showError() {
     return;
   }
   setPhase('error');
-  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'This world could not open. Try again, or skip to the next location. Your completed guesses are kept.';
+  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'Could not load this city. Retry or skip.';
   element('retry').focus({ preventScroll: true });
 }
 async function loadRound() {
@@ -75,9 +75,9 @@ async function loadRound() {
   lock.disabled = true;
   setPhase('loading');
   element('progress').textContent = `Round ${round + 1} of ${deck.length} · ${history.reduce((total, answer) => total + answer.points, 0).toLocaleString()} pts`;
-  document.querySelector('#atlas-round-title')!.textContent = 'Somewhere familiar';
+  document.querySelector('#atlas-round-title')!.textContent = 'Which city?';
   view.setAttribute('aria-label', 'Mystery location. Drag to look, use WASD to walk.');
-  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'Finding your next destination…';
+  dialog.querySelector<HTMLElement>('[data-alexandria-loading]')!.textContent = 'Loading city…';
   element('exit').focus({ preventScroll: true });
   try {
     const { createAlexandriaExperience } = await import('./alexandria-runtime');
@@ -120,10 +120,10 @@ function begin() {
 function renderChoices() {
   const matches = searchDestinations(search.value);
   answers.replaceChildren();
-  element('answer-count').textContent = `${matches.length} ${matches.length === 1 ? 'place' : 'places'}${search.value.trim() ? ' found' : ' in the atlas'}`;
+  element('answer-count').textContent = `${matches.length} ${matches.length === 1 ? 'city' : 'cities'}`;
   if (!matches.length) {
     const empty = document.createElement('p'); empty.className = 'atlas-empty';
-    empty.textContent = 'No places found. Try a city name or a game, like “Final Fantasy IX”.'; answers.append(empty);
+    empty.textContent = 'No cities found.'; answers.append(empty);
   }
   for (const destination of matches) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'atlas-answer';
@@ -140,7 +140,7 @@ function choose() {
   setPhase('choose');
   search.value = '';
   renderChoices();
-  element('selection').textContent = selected ? `${selected.name} · ${gameName(selected.gameId)}` : 'Select a city to make your guess.';
+  element('selection').textContent = selected ? `${selected.name} · ${gameName(selected.gameId)}` : 'Select a city.';
   search.focus({ preventScroll: true });
 }
 function returnToExplore() {
@@ -157,11 +157,9 @@ function confirmGuess() {
   element('progress').textContent = `Round ${round + 1} of ${deck.length} · ${history.reduce((total, answer) => total + answer.points, 0).toLocaleString()} pts`;
   element('world-warning').hidden = true;
   setPhase('reveal');
-  element('verdict').textContent = points ? '✧ You remembered.' : 'A familiar world. A different place.';
+  element('verdict').textContent = points ? 'Correct' : 'Incorrect';
   element('reveal-game').textContent = gameName(destination.gameId);
   element('reveal-title').textContent = destination.name;
-  element('description').textContent = destination.description;
-  element('landmark').textContent = destination.landmark ?? destination.description;
   element('your-guess').textContent = `Your guess: ${selected.name} · ${gameName(selected.gameId)}`;
   element('points').textContent = `+${points.toLocaleString()} points`;
   element('next').textContent = round + 1 === deck.length ? 'See results' : 'Next location';
@@ -184,16 +182,16 @@ function showResults() {
   stopWorld();
   setPhase('results');
   const summary = summarizeRounds(history);
-  element('progress').textContent = 'Expedition complete';
-  document.querySelector('#atlas-round-title')!.textContent = 'Expedition complete';
+  element('progress').textContent = '';
+  document.querySelector('#atlas-round-title')!.textContent = 'Results';
   element('final-score').replaceChildren();
   if (summary.attempted) {
     element('final-score').append(document.createTextNode(summary.points.toLocaleString() + ' '));
     const outOf = document.createElement('small'); outOf.textContent = `/ ${summary.possiblePoints.toLocaleString()} points`; element('final-score').append(outOf);
-    element('results-note').textContent = `${summary.correct} of ${summary.attempted} ${summary.attempted === 1 ? 'guess' : 'guesses'} correct. ${summary.skipped ? `${summary.skipped} skipped · no guesses recorded for those places.` : 'There’s always another journey.'}`;
+    element('results-note').textContent = `${summary.correct} of ${summary.attempted} correct${summary.skipped ? ` · ${summary.skipped} skipped` : ''}`;
   } else {
-    element('final-score').textContent = 'Just exploring.';
-    element('results-note').textContent = `${summary.skipped} ${summary.skipped === 1 ? 'location' : 'locations'} skipped. No guesses, no score. Come back whenever you want to play.`;
+    element('final-score').textContent = 'No guesses';
+    element('results-note').textContent = `${summary.skipped} ${summary.skipped === 1 ? 'city' : 'cities'} skipped.`;
   }
   const list = element('results-list'); list.replaceChildren();
   history.forEach((answer, index) => {

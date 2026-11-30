@@ -7,7 +7,7 @@ export type JournalState = {
   ready: boolean; user: User | null; events: AtlasProgressEvent[];
   status: string; pending: boolean; unavailable: boolean; recovery: boolean;
 };
-let state: JournalState = { ready: false, user: null, events: [], status: 'Opening your journal…', pending: false, unavailable: false, recovery: false };
+let state: JournalState = { ready: false, user: null, events: [], status: 'Loading progress…', pending: false, unavailable: false, recovery: false };
 let cloud: AtlasCloud | null = null;
 let initialized: Promise<void> | undefined;
 let generation = 0;
@@ -32,14 +32,14 @@ function useGuest() {
   pending = []; syncing = false;
   const guest = readGuest();
   state = { ...state, ready: true, user: null, events: guest.events, pending: false, unavailable: false, recovery: false,
-    status: guest.status === 'unavailable' ? 'Browser storage is unavailable. This journal lasts only while this page stays open.' : guest.status === 'invalid' ? 'The saved guest journal could not be read. Its original data has been left in this browser.' : guest.status === 'recovered' ? 'Some saved entries were damaged. Only recoverable progress is shown.' : 'Saved in this browser.' };
+    status: guest.status === 'unavailable' ? 'Browser storage is unavailable. Progress lasts only while this page stays open.' : guest.status === 'invalid' ? 'Saved progress could not be read. Its original data has been left in this browser.' : guest.status === 'recovered' ? 'Some saved entries were damaged. Only recoverable progress is shown.' : 'Saved in this browser.' };
   emit();
 }
 async function useAccount(user: User) {
   const version = ++generation;
   const outbox = readPending(user.id);
   pending = outbox.ok ? outbox.events : []; syncing = false;
-  state = { ...state, ready: false, user, events: [], status: 'Loading your account journal…', pending: pending.length > 0, unavailable: false };
+  state = { ...state, ready: false, user, events: [], status: 'Loading account progress…', pending: pending.length > 0, unavailable: false };
   emit();
   try {
     const remote = await cloud!.loadProgress();
@@ -48,14 +48,14 @@ async function useAccount(user: User) {
     state.ready = true;
     if (!outbox.ok && outbox.reason !== 'unavailable') {
       state.unavailable = true;
-      state.status = 'Saved device progress needs attention and has been left untouched. Retry to reconnect your journal; no new progress will be saved until this is resolved.';
-    } else state.status = outbox.ok ? 'Account journal up to date.' : 'Account journal loaded. Browser storage is unavailable; keep this page open until new progress syncs.';
+      state.status = 'Saved device progress needs attention and has been left untouched. Retry to reconnect; no new progress will be saved until this is resolved.';
+    } else state.status = outbox.ok ? 'Progress synced.' : 'Progress loaded. Browser storage is unavailable; keep this page open until new progress syncs.';
     emit();
     if (pending.length) void syncJournal();
   } catch {
     if (version !== generation) return;
     state.ready = true; state.events = pending; state.unavailable = true;
-    state.status = 'Your account journal could not load. Retry to see your saved progress; incomplete totals are hidden.'; emit();
+    state.status = 'Account progress could not load. Retry to see your saved progress; incomplete totals are hidden.'; emit();
   }
 }
 export function getJournalState() { return state; }
@@ -79,7 +79,7 @@ export function initializeJournal() {
       const user = await cloud.getUser();
       if (user) await useAccount(user); else useGuest();
     } catch {
-      state = { ...state, ready: true, unavailable: true, status: 'Account connection is unavailable. Reload before playing to keep progress attached to the right journal.' }; emit();
+      state = { ...state, ready: true, unavailable: true, status: 'Account connection is unavailable. Reload before playing to keep progress attached to the right account.' }; emit();
     }
   })();
 }
@@ -88,7 +88,7 @@ export async function syncJournal() {
   const user = state.user; const version = generation;
   if (state.unavailable) { await useAccount(user); return; }
   syncing = true;
-  state.status = 'Saving your journal…'; emit();
+  state.status = 'Saving progress…'; emit();
   try {
     while (pending.length && version === generation) {
       const batch = [...pending];
@@ -134,13 +134,13 @@ export function recordJournalEvent(event: AtlasProgressEvent, owner: string) {
 }
 function recordEvent(event: AtlasProgressEvent, owner: string) {
   if (!state.ready || state.unavailable || journalOwner() !== owner) {
-    state.status = 'Progress could not be saved for this expedition. Return to the lobby and start a new one after your journal connects.'; emit(); return;
+    state.status = 'Progress could not be saved. Return home and start again after reconnecting.'; emit(); return;
   }
   const existing = owner === 'guest' ? normalizeProgressEvents([...readGuest().events, ...state.events]) : state.events;
   const result = appendProgressEvent(existing, event, { maxEvents: owner === 'guest' ? MAX_GUEST_PROGRESS_EVENTS : Infinity });
   if (result.status === 'duplicate') return;
   if (result.status !== 'added') {
-    state.status = result.status === 'capacity' ? 'Your guest journal is full. Sign in and import it to keep collecting places.' : 'This visit could not be added to your journal.'; emit(); return;
+    state.status = result.status === 'capacity' ? 'Guest progress limit reached. Sign in and import your progress to keep saving.' : 'This visit could not be saved.'; emit(); return;
   }
   if (!state.user) {
     const before = readGuest();
@@ -148,26 +148,26 @@ function recordEvent(event: AtlasProgressEvent, owner: string) {
     const store = storage();
     // Do not overwrite a corrupted journal while showing the recovered in-memory view.
     const saved = before.status !== 'invalid' && store && writeGuestProgress(store, result.events);
-    state.status = saved && saved.ok ? 'Saved in this browser.' : 'Your journal could not be written. Keep this page open; new progress has not been saved.';
+    state.status = saved && saved.ok ? 'Saved in this browser.' : 'Your progress could not be saved. Keep this page open; new progress has not been saved.';
     emit(); return;
   }
   const visit = event.kind === 'guess' ? result.events.find(item => item.expeditionId === event.expeditionId && item.roundIndex === event.roundIndex && item.kind === 'visit') : undefined;
   const durable = readPending(state.user.id);
   const candidate = normalizeProgressEvents([...(durable.ok ? durable.events : []), ...pending, ...(visit ? [visit] : []), event]);
   if (candidate.length > MAX_GUEST_PROGRESS_EVENTS) {
-    state.status = 'Offline journal limit reached. Sync your pending progress before continuing.'; emit(); return;
+    state.status = 'Offline storage limit reached. Sync your pending progress before continuing.'; emit(); return;
   }
   const store = storage();
   const queued = store && enqueueOutbox(store, state.user.id, event, result.events);
   if (queued && !queued.ok && (queued.reason === 'capacity' || queued.reason === 'invalid' || queued.reason === 'conflict')) {
-    state.status = 'New progress was not saved. Sync your pending journal before continuing.'; emit(); return;
+    state.status = 'New progress was not saved. Sync your pending progress before continuing.'; emit(); return;
   }
   state.events = result.events;
   pending = candidate;
   state.pending = true; emit(); void syncJournal();
 }
 export async function importGuestJournal() {
-  if (!cloud || !state.user || !state.ready || state.unavailable) throw new Error('Sign in and load your journal first.');
+  if (!cloud || !state.user || !state.ready || state.unavailable) throw new Error('Sign in and load your progress first.');
   const user = state.user; const version = generation;
   const guest = getGuestEvents();
   const authoritative = await cloud.saveProgress(guest, user.id);

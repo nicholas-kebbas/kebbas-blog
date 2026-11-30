@@ -24,3 +24,19 @@
 .atlas-choice-actions{display:flex;gap:8px}.atlas-choice-actions>button{flex:1;padding:12px 10px;font-size:14px}
 @media(pointer:coarse),(max-width:760px){.atlas-actions{width:calc(100% - 40px)}.atlas-actions>button{flex:1;padding:13px 10px;font-size:14px;gap:6px}.atlas-help{gap:12px;bottom:148px}.atlas-reset{font-size:12px}.atlas-choice-actions>button{font-size:13px}}
 @media(max-height:600px) and (orientation:landscape){.atlas-actions{width:310px;bottom:56px}.atlas-help{bottom:10px}.atlas-chooser>footer{display:block}.atlas-chooser>footer p{font-size:12px;margin-bottom:6px}.atlas-choice-actions>button{min-height:44px;padding:8px 10px}}
+
+/* Keep the interface focused on the game. */
+.atlas-brand,.atlas-hud-brand{font-family:Atkinson,Arial,sans-serif;letter-spacing:0;font-weight:600}
+.atlas-brand{font-size:20px}.atlas-hud-brand{font-size:16px}
+.atlas-masthead{padding:22px clamp(24px,5vw,72px)}
+.atlas-lobby{display:block;max-width:960px;min-height:calc(100svh - 170px);padding:clamp(48px,10vh,100px) 24px 56px}
+.atlas-intro h1{font-family:Atkinson,Arial,sans-serif;font-size:clamp(36px,5vw,52px);letter-spacing:-.035em;line-height:1.15;font-weight:600;margin:0 0 16px}
+.atlas-lede{font-size:18px;line-height:1.5;max-width:none}.atlas-launch{max-width:600px;margin-top:28px;flex-direction:row}
+.atlas-launch .atlas-primary{min-width:100px;justify-content:center}.atlas-world-filter label{letter-spacing:0;text-transform:none}
+.atlas-colophon{font-size:12px;padding:18px 24px;justify-content:center}.atlas-colophon p:last-child{text-align:center;max-width:none}
+.atlas-round-heading h2,.atlas-chooser h2,.atlas-reveal h2,.atlas-results h2{font-family:Atkinson,Arial,sans-serif;letter-spacing:-.025em}
+.atlas-chooser h2{margin:0}.atlas-eyebrow{letter-spacing:0;text-transform:none}.atlas-reveal-game{margin-top:12px}
+.atlas-final-score{font-family:Atkinson,Arial,sans-serif;font-size:38px}.atlas-result-number{font-family:inherit;font-style:normal}
+.atlas-results{background:var(--atlas-ink,#091614)}.atlas-results h2{font-size:30px}.atlas-results-actions{max-width:500px}
+.atlas-actions>button{min-width:112px}.atlas-launch-note{margin-top:16px}
+@media(max-width:600px){.atlas-lobby{min-height:calc(100svh - 160px);padding-top:48px}.atlas-launch{flex-direction:column}.atlas-launch .atlas-primary{width:100%}.atlas-lede{font-size:17px}.atlas-nav{gap:18px}.atlas-colophon{align-items:center}}
